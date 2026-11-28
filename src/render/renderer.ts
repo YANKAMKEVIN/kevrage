@@ -1,0 +1,217 @@
+import { FLOOR_TOP, VIEW_H, VIEW_W } from '../sim/constants';
+import type { Game } from '../sim/game';
+import type { Actor } from '../sim/types';
+import { drawFigure } from './figure';
+import { Fx } from './fx';
+import { Hud, hudText } from './hud';
+import { lookFor } from './looks';
+import { drawBreakable, drawHazard, drawPickup, drawProjectile } from './objects';
+import { poseFor } from './poses';
+import { drawBackProps, drawFloor, drawGrade, drawPainted, drawRain, drawSky, makeRain } from './scene';
+
+export type Images = Record<string, HTMLImageElement | undefined>;
+
+interface Card {
+  title: string;
+  sub: string;
+  t: number;
+  dur: number;
+  color: string;
+}
+
+/** Rendu complet d'une image de jeu sur un canvas 2D. */
+export class Renderer {
+  readonly fx = new Fx();
+  private hud = new Hud();
+  private rain = makeRain(110);
+  private lastCam = 0;
+  private card: Card | null = null;
+  private lightning = 0;
+  private say: { text: string; who: string; t: number } | null = null;
+  lowFx = false;
+
+  constructor(private images: Images) {}
+
+  setImages(images: Images): void {
+    this.images = images;
+  }
+
+  showCard(title: string, sub: string, color = '#ffd166', dur = 150): void {
+    this.card = { title, sub, t: 0, dur, color };
+  }
+
+  /** Transmet les événements de la dernière image de simulation aux effets. */
+  feed(g: Game): void {
+    this.fx.feed(g.events, g.camX);
+    for (const e of g.events) {
+      if (e.type === 'boss') this.showCard(e.name.toUpperCase(), e.title, '#ff3355', 140);
+      if (e.type === 'say') this.say = { text: e.text, who: e.who, t: 0 };
+      if (e.type === 'stageClear') this.showCard('NIVEAU TERMINÉ', g.stage.name, '#ffd166', 240);
+    }
+    for (const a of g.actors) {
+      if (a.state === 'down' && a.t === 1) this.fx.dust(a.x - g.camX, FLOOR_TOP + a.y);
+    }
+  }
+
+  draw(ctx: CanvasRenderingContext2D, g: Game, time: number): void {
+    this.fx.update();
+    const cam = g.camX;
+    const key = g.stageKey;
+    const look = g.stageLook;
+    ctx.save();
+    if (this.fx.shake > 0) ctx.translate((Math.random() - 0.5) * this.fx.shake, (Math.random() - 0.5) * this.fx.shake * 0.6);
+
+    const img = this.images[key];
+    if (img && img.complete && img.naturalWidth > 0) {
+      drawPainted(ctx, img, cam, g.survival ? 0 : g.stage.length);
+    } else {
+      drawSky(ctx, key, look, cam, time);
+    }
+    drawBackProps(ctx, key, look, cam, time);
+    drawFloor(ctx, key, look, cam, time, !!img?.naturalWidth);
+
+    // Alertes de danger au sol.
+    for (const h of g.hazards) if (h.t < h.warn) drawHazard(ctx, h, h.x - cam, FLOOR_TOP + h.y);
+
+    // Ombres.
+    ctx.fillStyle = 'rgba(0,0,0,0.38)';
+    for (const a of g.actors) {
+      if (a.state === 'dead' && a.respawn === 0) continue;
+      if (a.respawn > 0) continue;
+      const r = 18 * a.scale * Math.max(0.5, 1 - a.z / 200);
+      ctx.beginPath();
+      ctx.ellipse(a.x - cam, FLOOR_TOP + a.y, a.state === 'down' ? r * 1.8 : r, r * 0.3, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Entités triées par profondeur.
+    type D = { y: number; draw: () => void };
+    const list: D[] = [];
+    for (const b of g.breakables) list.push({ y: b.y, draw: () => drawBreakable(ctx, b, b.x - cam, FLOOR_TOP + b.y) });
+    for (const p of g.pickups) list.push({ y: p.y - 0.5, draw: () => drawPickup(ctx, p, p.x - cam, FLOOR_TOP + p.y, time) });
+    for (const a of g.actors) {
+      if ((a.state === 'dead' && a.team !== 'hero') || a.respawn > 0 || (a.team === 'hero' && a.state === 'dead')) continue;
+      if (a.x - cam < -80 || a.x - cam > VIEW_W + 80) continue;
+      list.push({ y: a.y + (a.state === 'grabbed' ? 0.2 : 0), draw: () => this.drawActor(ctx, a, cam, time, look.neon2, g) });
+    }
+    list.sort((p, q) => p.y - q.y);
+    for (const d of list) d.draw();
+
+    for (const p of g.projectiles) drawProjectile(ctx, p, p.x - cam, FLOOR_TOP + p.y, time);
+    for (const h of g.hazards) if (h.t >= h.warn || h.kind === 'poutre') drawHazard(ctx, h, h.x - cam, FLOOR_TOP + h.y);
+    this.fx.draw(ctx);
+    if (look.pluie && !this.lowFx) drawRain(ctx, this.rain, cam - this.lastCam);
+    this.lastCam = cam;
+    if (key === 'toit') {
+      if (this.lightning > 0) this.lightning--;
+      else if (Math.random() < 0.004) this.lightning = 9;
+      if (g.hazards.some((h) => h.t === h.warn)) this.lightning = 8;
+    }
+    drawGrade(ctx, look, Math.max(this.fx.flash, this.lightning));
+    if (this.fx.rageT > 0) {
+      ctx.fillStyle = `rgba(255,51,85,${(this.fx.rageT / 30) * 0.35})`;
+      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    }
+    ctx.restore();
+
+    this.hud.draw(ctx, g, time);
+    this.drawSay(ctx);
+    this.drawCard(ctx, g);
+  }
+
+  private drawActor(ctx: CanvasRenderingContext2D, a: Actor, cam: number, time: number, rim: string, g: Game): void {
+    const sx = a.x - cam;
+    const sy = FLOOR_TOP + a.y - a.z;
+    const po = poseFor(a, time);
+    const lk = lookFor(a.team, a.kind, a.pal);
+    let alpha = 1;
+    if (a.hp <= 0 && a.state === 'down' && a.t > 16) alpha = Math.floor(a.t / 3) % 2 ? 0.25 : 1;
+    if (a.team === 'hero' && a.invuln > 0 && a.state !== 'attack' && Math.floor(a.invuln / 4) % 2) alpha = 0.45;
+    const facing = (po.flip ? -a.facing : a.facing) as 1 | -1;
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.scale(a.scale * 1.14, a.scale * 1.14);
+    // Traînée du coup.
+    if (po.trail > 0.5 && a.move && a.move.damage > 0 && !this.lowFx) {
+      const m = a.move;
+      const r = Math.max(24, m.reach[1] * 0.9);
+      const midZ = -(m.zr[0] + m.zr[1]) / 2;
+      ctx.save();
+      ctx.globalAlpha = 0.28 * po.trail;
+      ctx.fillStyle = a.team === 'hero' ? '#ffffff' : '#ffb3c1';
+      ctx.beginPath();
+      if (m.around) {
+        ctx.ellipse(0, midZ, r, 10, 0, 0, Math.PI * 2);
+      } else {
+        const start = facing > 0 ? -0.9 : Math.PI - 0.9;
+        ctx.arc(0, midZ, r, start, start + 1.8);
+        ctx.arc(0, midZ, r * 0.6, start + 1.8, start, true);
+      }
+      ctx.fill();
+      ctx.restore();
+    }
+    let aura: string | null = null;
+    if (a.move && (a.move.id.endsWith('R') && a.team === 'hero')) aura = 'rgba(255,51,85,0.55)';
+    else if (a.boss && a.phase > 0) aura = Math.floor(time / 8) % 2 ? 'rgba(255,40,60,0.35)' : 'rgba(255,40,60,0.2)';
+    else if (a.team === 'hero' && a.rage >= 100) aura = 'rgba(255,51,85,0.18)';
+    drawFigure(ctx, po.pose, lk, {
+      facing, flash: a.flash > 4, rim, weapon: a.weapon, alpha, aura, time, swing: false,
+    });
+    ctx.restore();
+    void g;
+  }
+
+  private drawSay(ctx: CanvasRenderingContext2D): void {
+    if (!this.say) return;
+    this.say.t++;
+    if (this.say.t > 170) {
+      this.say = null;
+      return;
+    }
+    const a = Math.min(1, this.say.t / 10, (170 - this.say.t) / 15);
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.fillStyle = 'rgba(12,8,16,0.82)';
+    const w = Math.min(560, 40 + this.say.text.length * 8.4);
+    ctx.fillRect((VIEW_W - w) / 2, 76, w, this.say.who ? 42 : 30);
+    if (this.say.who) hudText(ctx, this.say.who.toUpperCase(), (VIEW_W - w) / 2 + 12, 92, 14, '#ff6b81', 'left', 2);
+    ctx.font = '600 13px "Inter", "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#f5ecff';
+    ctx.fillText(this.say.text, VIEW_W / 2, this.say.who ? 110 : 96);
+    ctx.restore();
+  }
+
+  private drawCard(ctx: CanvasRenderingContext2D, g: Game): void {
+    if (g.phase === 'intro' && g.phaseT === 1) {
+      this.showCard(g.survival ? 'SURVIE' : `NIVEAU ${g.stage.id}`, g.survival ? 'Tiens le plus longtemps possible' : g.stage.name, '#ffd166', 120);
+    }
+    const c = this.card;
+    if (!c) return;
+    c.t++;
+    if (c.t > c.dur) {
+      this.card = null;
+      return;
+    }
+    const inK = Math.min(1, c.t / 12);
+    const outK = Math.min(1, (c.dur - c.t) / 14);
+    const k = Math.min(inK, outK);
+    ctx.save();
+    ctx.globalAlpha = k;
+    const y = VIEW_H * 0.42;
+    ctx.fillStyle = 'rgba(12,8,16,0.78)';
+    ctx.beginPath();
+    ctx.moveTo(0, y - 34);
+    ctx.lineTo(VIEW_W, y - 44);
+    ctx.lineTo(VIEW_W, y + 24);
+    ctx.lineTo(0, y + 34);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = c.color;
+    ctx.fillRect(0, y + 30, VIEW_W * inK, 2);
+    const slide = (1 - inK) * 80;
+    hudText(ctx, c.title, VIEW_W / 2 - slide, y + 6, 44, c.color, 'center', 5);
+    hudText(ctx, c.sub.toUpperCase(), VIEW_W / 2 + slide, y + 24, 15, '#ffffff', 'center', 3);
+    ctx.restore();
+  }
+}

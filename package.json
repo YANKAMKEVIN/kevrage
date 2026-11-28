@@ -1,0 +1,26 @@
+{
+  "name": "kevrage",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "KEVRAGE — beat'em up à défilement original, jouable sur mobile",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src tests",
+    "test": "vitest run",
+    "e2e": "node scripts/e2e.mjs",
+    "ci": "npm run typecheck && npm run lint && npm run test && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "eslint": "^9.39.5",
+    "playwright": "^1.63.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.74.0",
+    "vite": "^6.4.6",
+    "vitest": "^3.2.7"
+  }
+}

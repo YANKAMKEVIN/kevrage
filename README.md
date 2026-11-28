@@ -1,1 +1,60 @@
 # KEVRAGE
+
+**Une nuit de mousson. Une ville volée. Trois poings pour la rallumer.**
+
+KEVRAGE est un beat'em up à défilement original, jouable dans le navigateur, sur ordinateur comme sur téléphone.
+Le Baron Kalé a volé la Marée, la centrale qui éclaire Néo-Wouri, mégapole côtière noyée sous la pluie.
+Ayo, Bassek et Lina traversent la ville, du marché de nuit jusqu'au toit de sa tour, pour la lui reprendre.
+
+## Jouer
+
+- En ligne : https://yankamkevin.github.io/kevrage/
+- En local : `npm install && npm run dev`
+
+| Action | Clavier | Manette | Tactile |
+|---|---|---|---|
+| Se déplacer | ZQSD / WASD / flèches | stick, croix | joystick à gauche |
+| Frapper (combo de 3 à 4 coups) | J ou X | X | FRAPPE |
+| Sauter (frapper en l'air : coup sauté) | K, C ou Espace | A | SAUT |
+| Spécial (+ direction : spécial d'assaut) | L ou V | B | SPÉCIAL |
+| Déchaîner la rage (jauge pleine) | I ou B | Y / RB | RAGE |
+| Pause | Échap / P | Start | II |
+
+Deux joueurs sur un clavier : le joueur 2 utilise les flèches et 1/2/3/0 du pavé numérique (ou `, . / M`), ou une seconde manette.
+
+Astuces : double appui vers l'avant pour courir ; marcher contre un ennemi le saisit (frapper pour les coups de genou, direction opposée + frapper pour le projeter) ; les caisses et tonneaux cachent nourriture, armes et bonus.
+
+## Contenu
+
+- **3 héros** au style marqué : Ayo la Tornade (rapide, jambes), Bassek le Mur (lourd, super-armure, projections), Lina le Fil (bâton, grande portée).
+- **6 niveaux** : le Marché de Minuit, les Docks Rouillés, la Ligne 7 (métro aérien), le Chantier Vertigineux (poutres qui tombent), le Club Vortex, le Cœur de la Marée (foudre).
+- **5 types d'ennemis** (voyous, coursières au couteau, costauds blindés, lanceurs de bouteilles, Masques d'élite) et **6 boss** avec deuxième phase et renforts.
+- Combos, coups sautés, attaques en course, saisies et projections, deux spéciaux par héros, super de rage, armes (barre, batte, pavé à lancer).
+- **Rangs S/A/B/C** à chaque niveau, tableau des records, statistiques.
+- **Mode Survie** (vagues sans fin, boss toutes les 5 vagues), débloqué au niveau 4.
+- **Coopération à deux** sur le même écran, 3 difficultés.
+
+## Technique
+
+- TypeScript strict, Vite, Canvas 2D. Aucune dépendance à l'exécution.
+- Simulation pure et déterministe (`src/sim`), séparée du rendu (`src/render`), des entrées (`src/input`), du son (`src/audio`), de l'interface (`src/ui`) et de la sauvegarde (`src/save`).
+- Personnages dessinés par un squelette animé (poses clés interpolées), contours d'encre et contre-jour néon ; décors peints en parallaxe.
+- Son entièrement synthétisé (Web Audio) : bruitages et un thème musical par niveau.
+- Sauvegarde versionnée : enveloppe avec somme de contrôle, migrations, copie de secours, validation champ par champ. La partie en cours est reprise au début du niveau.
+- Mobile : rendu à résolution logique fixe, DPR plafonné à 2, mode « effets réduits », commandes tactiles multi-touch, pause automatique quand l'appli passe en arrière-plan.
+
+## Qualité
+
+```
+npm run ci      # types, lint, tests unitaires, build
+npm run e2e     # parcours complet dans Chromium (bureau + téléphone), captures dans captures-e2e/
+```
+
+- Tests unitaires (Vitest) : géométrie des coups, armure, combos, saisies, rage, flux des niveaux, vies et continues, objets, dangers, survie, déterminisme, sauvegarde (corruption, migration, secours), cohérence des données, dessin.
+- **Un bot joue toute l'histoire** avec chacun des trois héros, en duo, en Tranquille sans continue et en Infernal.
+- Le parcours e2e joue la partie entière dans le navigateur, vérifie la sauvegarde et les records, le mode survie et l'interface tactile.
+- La CI bloque la publication sur GitHub Pages si une étape échoue.
+
+## Crédits
+
+Jeu original conçu et développé avec Claude pour Kevin. Illustrations peintes générées pour le projet.
