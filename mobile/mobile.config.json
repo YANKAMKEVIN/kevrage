@@ -1,0 +1,8 @@
+{
+  "$comment": "Kit mobile : sources de l'icône (les trois héros de l'affiche du titre). appId et nom : capacitor.config.json.",
+  "icon": {
+    "background": "public/art/titre.jpg",
+    "backgroundCrop": { "left": 760, "top": 30, "width": 880, "height": 880 },
+    "color": "#0b0710"
+  }
+}
