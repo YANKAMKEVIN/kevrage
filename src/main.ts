@@ -1,3 +1,7 @@
+import '@fontsource/bebas-neue/400.css';
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/600.css';
+import '@fontsource/inter/800.css';
 import './ui/style.css';
 import { Audio } from './audio/audio';
 import { Bot } from './bot/bot';
@@ -12,6 +16,7 @@ import { clear, focusables, moveFocus } from './ui/dom';
 import { endingScreen, overScreen, pauseScreen, resultsScreen } from './ui/flow';
 import { controlsScreen, optionsScreen, storyScreen, titleScreen, type Api } from './ui/screens';
 import { TouchControls } from './ui/touch';
+import { initNatif } from './native/natif';
 
 type State = 'menu' | 'play' | 'pause' | 'results' | 'over' | 'ending';
 const BONUS = { S: 20000, A: 10000, B: 5000, C: 1000 } as const;
@@ -361,4 +366,5 @@ class App implements Api {
 
 const app = new App();
 (window as unknown as { __kevrage: App }).__kevrage = app;
+initNatif(app);
 

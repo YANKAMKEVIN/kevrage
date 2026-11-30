@@ -58,3 +58,28 @@ npm run e2e     # parcours complet dans Chromium (bureau + téléphone), capture
 ## Crédits
 
 Jeu original conçu et développé avec Claude pour Kevin. Illustrations peintes générées pour le projet.
+
+## L'appli Android
+
+**Installer sur le téléphone :** ouvrir https://github.com/yankamkevin/kevrage/releases/latest/download/kevrage.apk depuis le téléphone, puis ouvrir le fichier téléchargé et autoriser l'installation.
+
+- Plein écran (barres système masquées, un glissement depuis le bord les fait revenir), écran toujours allumé pendant la partie, en paysage.
+- Bouton retour du téléphone : pause en plein combat, puis reprise ; retour au titre depuis les sous-menus ; sortie depuis le titre (entre deux niveaux, il ne fait rien). Passer à une autre appli met la partie en pause.
+- Tout est embarqué (illustrations, polices Bebas Neue et Inter, sons) : l'appli marche hors ligne.
+- Icône et écran de démarrage tirés de l'affiche du titre (les trois héros) (`npm run mobile:icones`).
+
+| Fichier | Rôle |
+|---|---|
+| `capacitor.config.json`, `android/` | projet Android (Capacitor) ; `MainActivity.java` : plein écran et touche retour |
+| `src/native/` | bouton retour et mise en arrière-plan dans l'appli |
+| `mobile/` | icônes, contrôle du jeu construit (rien chargé depuis Internet), clé de signature |
+| `e2e/android.mjs` | parcours complet sur un vrai Android (émulateur de la CI ou téléphone en USB) |
+| `.github/workflows/android.yml` | construit l'APK, le joue sur émulateur, le publie à chaque fusion dans `main` |
+
+Signature : avec les secrets `ANDROID_KEYSTORE_BASE64` et `ANDROID_KEYSTORE_PASSWORD` (créés par `bash mobile/creer-cle.sh`, la même clé pour tous les jeux), chaque nouvel APK s'installe par-dessus le précédent ; sans eux, l'APK est signé avec une clé de debug jetable.
+
+```bash
+npm run mobile:sync   # construit le jeu et le copie dans le projet Android
+npm run mobile:apk    # APK de sortie (Android SDK requis)
+npm run mobile:test   # parcours sur un téléphone branché en USB ou un émulateur
+```
