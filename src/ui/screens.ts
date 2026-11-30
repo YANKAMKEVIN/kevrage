@@ -7,6 +7,7 @@ import { drawFigure } from '../render/figure';
 import { lookFor } from '../render/looks';
 import { ATTACKS, GUARD } from '../render/poses';
 import { h, fmtTime } from './dom';
+import { PORTRAITS, portraitStyle } from './portraits';
 
 export interface Api {
   save: SaveStore;
@@ -76,6 +77,7 @@ export const selectScreen = (api: Api, mode: 'histoire' | 'survie'): HTMLElement
     for (const id of HERO_IDS) {
       const d = HEROES[id];
       const sel = picks.slice(0, players).map((p, i) => (p === id ? i : -1)).filter((i) => i >= 0);
+      const ps = portraitStyle(PORTRAITS[id], 1.25);
       const stat = (label: string, v: number): HTMLElement =>
         h('div', { class: 'stat' }, h('span', {}, label), h('i', { style: `--v:${v / 5}` }));
       const card = h('button', {
@@ -88,7 +90,9 @@ export const selectScreen = (api: Api, mode: 'histoire' | 'survie'): HTMLElement
           render();
         },
       },
-      heroCanvas(id, sel.includes(1) && picks[0] === picks[1] ? 1 : 0, 150, sel.length ? ATTACKS[id === 'bassek' ? 'uppercut' : id === 'lina' ? 'estoc' : 'circulaire'].hit : GUARD),
+      h('div', { class: 'carte-art', 'data-testid': 'portrait', style: `background-image:url(${api.artUrl('titre')});background-size:${ps.size};background-position:${ps.position}` },
+        h('div', { class: 'carte-sprite' }, heroCanvas(id, sel.includes(1) && picks[0] === picks[1] ? 1 : 0, 150, sel.length ? ATTACKS[id === 'bassek' ? 'uppercut' : id === 'lina' ? 'estoc' : 'circulaire'].hit : GUARD)),
+      ),
       h('div', { class: 'carte-nom' }, d.name.toUpperCase()),
       h('div', { class: 'carte-titre' }, d.title),
       h('p', { class: 'carte-bio' }, d.bio),

@@ -64,7 +64,12 @@ h3 { font: 24px var(--titre); letter-spacing: 1px; color: var(--cyan); margin: 1
 .carte:hover, .carte:focus-visible { outline: none; transform: translateY(-3px); border-color: var(--cyan); }
 .carte.choisie { border-color: var(--or); box-shadow: 0 0 22px rgba(255, 209, 102, 0.3); }
 .carte.j2 { border-color: var(--cyan); }
-.hero-cv { width: 100%; max-width: 150px; height: auto; align-self: center; aspect-ratio: 1; }
+.carte { overflow: hidden; }
+.carte-art { position: relative; margin: -10px -12px 4px; aspect-ratio: 1.25; background-color: #1a0f22; background-repeat: no-repeat; filter: saturate(0.75) brightness(0.8); transition: filter 0.2s; }
+.carte-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(18, 10, 24, 0) 55%, #120a18 100%); }
+.carte:hover .carte-art, .carte:focus-visible .carte-art, .carte.choisie .carte-art { filter: none; }
+.carte-sprite { position: absolute; left: 6px; bottom: 2px; width: 34%; z-index: 1; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.9)); }
+.hero-cv { width: 100%; height: auto; display: block; aspect-ratio: 1; }
 .carte-nom { font: 30px/1 var(--titre); letter-spacing: 2px; }
 .carte-titre { color: var(--neon); font-weight: 800; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; }
 .carte-bio { margin: 2px 0 6px; font-size: 12px; color: var(--gris); line-height: 1.35; }
@@ -79,8 +84,21 @@ h3 { font: 24px var(--titre); letter-spacing: 1px; color: var(--cyan); margin: 1
 @media (max-width: 640px), (max-height: 520px) {
   .carte-bio { display: none; }
   .carte-nom { font-size: 22px; }
-  .hero-cv { max-width: 96px; }
   h2 { font-size: 32px; }
+}
+
+/* Téléphone à l'horizontale : tout l'écran de sélection tient sans défiler (bouton Combattre visible). */
+@media (max-height: 520px) {
+  .selection { padding-top: 6px; gap: 6px; }
+  .selection h2 { font-size: 24px; margin: 0; }
+  .carte { padding: 6px 10px 8px; gap: 2px; }
+  .carte-art { margin: -6px -10px 2px; aspect-ratio: 2.4; }
+  .carte-nom { font-size: 20px; }
+  .carte-titre { font-size: 11px; }
+  .stat { font-size: 9px; grid-template-columns: 52px 1fr; }
+  .reglages { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 4px 14px; }
+  .seg-l { min-width: 0; font-size: 15px; }
+  .seg-b { font-size: 14px; padding: 4px 9px; }
 }
 
 /* ——— Récit, résultats, fin ——— */

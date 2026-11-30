@@ -144,6 +144,14 @@ await shot(mob, '40_mobile_titre');
 await mob.tap('text=Histoire');
 await mob.waitForSelector('.selection');
 await shot(mob, '41_mobile_selection');
+// Les trois bustes peints sont là, et tout l'écran tient sans défiler : Combattre est visible.
+const sel = await mob.evaluate(() => {
+  const arts = [...document.querySelectorAll('[data-testid=portrait]')].map((e) => getComputedStyle(e).backgroundImage);
+  const go = [...document.querySelectorAll('button')].find((b) => b.textContent === 'Combattre').getBoundingClientRect();
+  return { arts, goBottom: go.bottom, vh: window.innerHeight };
+});
+if (sel.arts.length !== 3 || sel.arts.some((a) => !a.includes('titre'))) await fail(`portraits de sélection absents (${sel.arts.length})`);
+if (sel.goBottom > sel.vh) await fail(`bouton Combattre hors écran sur téléphone (${Math.round(sel.goBottom)} > ${sel.vh})`);
 await mob.tap('text=Combattre');
 await mob.tap('text=En route');
 await mob.waitForTimeout(2000);
@@ -155,6 +163,14 @@ for (let i = 0; i < 4; i++) {
   await mob.waitForTimeout(120);
 }
 await shot(mob, '42_mobile_jeu');
+const fps = await mob.evaluate(() => new Promise((res) => {
+  let n = 0;
+  const t0 = performance.now();
+  const f = () => { n++; if (performance.now() - t0 < 2000) requestAnimationFrame(f); else res(n / 2); };
+  requestAnimationFrame(f);
+}));
+console.log(`📱 téléphone : ${Math.round(fps)} images/s en jeu`);
+if (fps < 20) await fail(`trop peu d'images/s sur téléphone (${Math.round(fps)})`);
 await phone.close();
 
 await browser.close();
