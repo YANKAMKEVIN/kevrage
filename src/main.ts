@@ -16,7 +16,7 @@ import { clear, focusables, moveFocus } from './ui/dom';
 import { endingScreen, overScreen, pauseScreen, resultsScreen } from './ui/flow';
 import { controlsScreen, optionsScreen, storyScreen, titleScreen, type Api } from './ui/screens';
 import { TouchControls } from './ui/touch';
-import { initNatif } from './native/natif';
+import { initNatif, isNative } from './native/natif';
 
 type State = 'menu' | 'play' | 'pause' | 'results' | 'over' | 'ending';
 const BONUS = { S: 20000, A: 10000, B: 5000, C: 1000 } as const;
@@ -36,6 +36,7 @@ class App implements Api {
   readonly ctx: CanvasRenderingContext2D;
   readonly ui: HTMLElement;
   readonly touch: TouchControls;
+  private sawTouch = false;
   state: State = 'menu';
   game: Game | null = null;
   bots: Bot[] = [];
@@ -79,6 +80,11 @@ class App implements Api {
       if (this.music) this.audio.playMusic(this.music);
     };
     window.addEventListener('pointerdown', unlock);
+    window.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'touch' || this.sawTouch) return;
+      this.sawTouch = true;
+      this.updateTouch();
+    });
     window.addEventListener('keydown', unlock);
     window.addEventListener('keydown', (e) => this.menuKeys(e));
     this.resize();
@@ -134,7 +140,9 @@ class App implements Api {
 
   private updateTouch(): void {
     const o = this.save.data.options.touch;
-    const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+    // Écran tactile : média « pointer: coarse », appli Android, ou un premier toucher reçu
+    // (certains Android, dont l'émulateur, annoncent un pointeur fin).
+    const coarse = this.sawTouch || isNative() || (window.matchMedia?.('(pointer: coarse)').matches ?? false);
     this.touch.show(this.state === 'play' && (o === 'on' || (o === 'auto' && coarse)) && this.heroes.length === 1);
   }
 
