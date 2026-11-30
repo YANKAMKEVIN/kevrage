@@ -2,3 +2,5 @@ node_modules
 dist
 dist-single
 captures-e2e
+art/out/
+art/logs/

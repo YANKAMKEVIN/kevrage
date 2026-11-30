@@ -57,3 +57,27 @@ describe('cohérence des données', () => {
     }
   });
 });
+
+describe('décors peints', () => {
+  it('chaque niveau a son décor peint au format commun (2400×1014)', async () => {
+    const { existsSync, readFileSync } = await import('node:fs');
+    for (const st of STAGES) {
+      const p = `public/art/${st.key}.jpg`;
+      expect(existsSync(p), p).toBe(true);
+      // Taille lue dans l'en-tête JPEG (segment SOF).
+      const b = readFileSync(p);
+      let i = 2;
+      let size: [number, number] | null = null;
+      while (i < b.length) {
+        const marker = b[i + 1];
+        const len = b.readUInt16BE(i + 2);
+        if (marker >= 0xc0 && marker <= 0xc3) {
+          size = [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)];
+          break;
+        }
+        i += 2 + len;
+      }
+      expect(size, p).toEqual([2400, 1014]);
+    }
+  });
+});
