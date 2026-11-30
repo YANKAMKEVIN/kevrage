@@ -23,7 +23,9 @@ export const isNative = (): boolean => Capacitor.isNativePlatform();
 export function initNatif(app: NativeHost): void {
   if (!isNative()) return;
   document.documentElement.classList.add('natif');
-  void CapApp.addListener('backButton', () => {
+  // Retour et arrière-plan : événements « kevretour » / « kevpause » / « kevreprise » envoyés au document
+  // par MainActivity. Les écouteurs du plugin App peuvent être effacés par Capacitor au démarrage de la page.
+  document.addEventListener('kevretour', () => {
     const a = backAction(app.state, !!document.getElementById('titre'));
     console.info(`KEVRAGE retour : ${a}`);
     if (a === 'pause') app.pause();
@@ -33,7 +35,7 @@ export function initNatif(app: NativeHost): void {
   });
   // « pause » arrive dès que l'activité passe derrière (bouton accueil, appel) ; appStateChange
   // peut n'arriver qu'au retour dans l'appli.
-  void CapApp.addListener('pause', () => app.pause());
+  document.addEventListener('kevpause', () => app.pause());
   void CapApp.addListener('appStateChange', ({ isActive }) => {
     if (!isActive) app.pause();
   });

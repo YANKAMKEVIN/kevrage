@@ -1,7 +1,7 @@
 {
   "name": "kevrage",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.1.1",
   "type": "module",
   "description": "KEVRAGE — beat'em up à défilement original, jouable sur mobile",
   "scripts": {
