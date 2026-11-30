@@ -7,7 +7,7 @@
  * Lancer : npm run mobile:test -- [chemin/vers/app.apk]
  * (APK de debug par défaut : il autorise l'inspection de la WebView par adb)
  */
-import { check, diag, finish, homeAndBack, inForeground, launch, measureFps, MIN_FPS, screenPoint, sh, shot, sleep, tapOn, until, VERSION } from './android-kit.mjs';
+import { back, check, diag, finish, homeAndBack, inForeground, launch, measureFps, MIN_FPS, screenPoint, sh, shot, sleep, tapOn, until, VERSION } from './android-kit.mjs';
 
 const APK = process.argv[2] || 'android/app/build/outputs/apk/debug/app-debug.apk';
 const state = (page) =>
@@ -38,7 +38,7 @@ try {
   // Menus au doigt : Histoire, puis le bouton retour revient au titre.
   await tapOn(page, 'text=Histoire');
   await until(page, 'choix du héros au toucher de « Histoire »', () => !!document.querySelector('.selection'));
-  await sh('input keyevent KEYCODE_BACK');
+  await back();
   if (await until(page, 'retour depuis le choix du héros : écran titre', () => !!document.getElementById('titre'), 8000)) check(true, 'retour depuis le choix du héros : écran titre');
   else await diag('retour depuis le choix du héros');
 
@@ -72,11 +72,11 @@ try {
   check(fps >= MIN_FPS, `cadence en partie : ${fps.toFixed(0)} images/s (minimum ${MIN_FPS} sur l'émulateur sans carte graphique)`);
 
   // Bouton retour du téléphone : pause, puis reprise
-  await sh('input keyevent KEYCODE_BACK');
+  await back();
   if (await until(page, 'retour en partie : pause', () => window.__kevrage.state === 'pause' && !!document.querySelector('.pause'), 8000)) check(true, "retour en partie : pause (l'appli ne se ferme pas)");
   else await diag(`état après retour : ${JSON.stringify(await state(page))}`);
   await shot('4-pause');
-  await sh('input keyevent KEYCODE_BACK');
+  await back();
   if (await until(page, 'retour en pause : reprise', () => window.__kevrage.state === 'play', 8000)) check(true, 'retour en pause : la partie reprend');
 
   // Arrière-plan (bouton accueil) puis retour dans l'appli
@@ -86,11 +86,11 @@ try {
   if (!check(bg.state === 'pause' && bg.stage === 1, `après un passage en arrière-plan : partie conservée, en pause (${JSON.stringify(bg)})`)) await diag('après accueil');
 
   // Abandon depuis la pause, puis sortie par le bouton retour
-  if ((await state(page)).state !== 'pause') await sh('input keyevent KEYCODE_BACK');
+  if ((await state(page)).state !== 'pause') await back();
   await until(page, 'pause avant d’abandonner', () => !!document.querySelector('.pause'), 8000);
   await tapOn(page, 'text=Abandonner');
   await until(page, 'retour au titre après abandon', () => !!document.getElementById('titre'), 15000);
-  await sh('input keyevent KEYCODE_BACK');
+  await back();
   await sleep(2500);
   if (!check(!(await inForeground()), "retour depuis le titre : l'appli se ferme")) await diag('retour au titre');
 } catch (e) {
