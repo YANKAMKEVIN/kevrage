@@ -171,14 +171,15 @@ export class Renderer {
     const a = Math.min(1, this.say.t / 10, (170 - this.say.t) / 15);
     ctx.save();
     ctx.globalAlpha = a;
+    ctx.font = '600 13px "Inter", "Segoe UI", sans-serif';
+    const box = layoutSay(ctx.measureText(this.say.text).width, !!this.say.who, !!this.card);
     ctx.fillStyle = 'rgba(12,8,16,0.82)';
-    const w = Math.min(560, 40 + this.say.text.length * 8.4);
-    ctx.fillRect((VIEW_W - w) / 2, 76, w, this.say.who ? 42 : 30);
-    if (this.say.who) hudText(ctx, this.say.who.toUpperCase(), (VIEW_W - w) / 2 + 12, 92, 14, '#ff6b81', 'left', 2);
+    ctx.fillRect(box.x, box.y, box.w, box.h);
+    if (this.say.who) hudText(ctx, this.say.who.toUpperCase(), box.x + 12, box.y + 16, 14, '#ff6b81', 'left', 2);
     ctx.font = '600 13px "Inter", "Segoe UI", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillStyle = '#f5ecff';
-    ctx.fillText(this.say.text, VIEW_W / 2, this.say.who ? 110 : 96);
+    ctx.fillText(this.say.text, VIEW_W / 2, box.y + box.h - 8);
     ctx.restore();
   }
 
@@ -198,7 +199,7 @@ export class Renderer {
     const k = Math.min(inK, outK);
     ctx.save();
     ctx.globalAlpha = k;
-    const y = VIEW_H * 0.42;
+    const y = CARD_Y;
     ctx.fillStyle = 'rgba(12,8,16,0.78)';
     ctx.beginPath();
     ctx.moveTo(0, y - 34);
@@ -215,3 +216,18 @@ export class Renderer {
     ctx.restore();
   }
 }
+
+/** Centre vertical du bandeau de titre (NIVEAU TERMINÉ, boss…) ; il s'étend de CARD_Y − 44 à CARD_Y + 34. */
+export const CARD_Y = VIEW_H * 0.42;
+const SAY_Y = 76;
+
+/**
+ * Place la bulle de réplique : largeur mesurée sur le vrai texte, et, si un bandeau de titre
+ * est affiché, au-dessus de lui plutôt que par-dessus.
+ */
+export const layoutSay = (textW: number, hasWho: boolean, cardActive: boolean): { x: number; y: number; w: number; h: number } => {
+  const h = hasWho ? 42 : 30;
+  const w = Math.min(VIEW_W - 16, Math.max(hasWho ? 160 : 80, Math.ceil(textW) + 32));
+  const y = cardActive ? Math.min(SAY_Y, CARD_Y - 44 - 6 - h) : SAY_Y;
+  return { x: Math.round((VIEW_W - w) / 2), y, w, h };
+};
