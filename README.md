@@ -24,6 +24,14 @@ Deux joueurs sur un clavier : le joueur 2 utilise les flèches et 1/2/3/0 du pav
 
 Astuces : double appui vers l'avant pour courir ; marcher contre un ennemi le saisit (frapper pour les coups de genou, direction opposée + frapper pour le projeter) ; les caisses et tonneaux cachent nourriture, armes et bonus.
 
+## Premiers pas
+
+- **Un seul gros bouton à l'accueil** : « Jouer » lance le niveau 1 (dernier héros choisi), « Continuer — niveau N » reprend la partie. Histoire (choix du héros, de la difficulté, du niveau de départ), Survie, Records, Commandes et Options restent en liens discrets.
+- **Deux touchers avant de jouer** : « Jouer », puis « En route » sous le récit du niveau.
+- **Premier geste guidé** : une main fantôme montre le joystick (« Glisse vers la droite pour avancer »), puis le bouton FRAPPE dès qu'un adversaire est à portée ; la cible s'éclaire, le reste des commandes s'assombrit. On joue « à travers » la main. Au clavier, seule la consigne s'affiche. Elle disparaît au premier coup donné et ne revient plus (retenu dans la sauvegarde).
+- **Fin de niveau** : un titre de victoire qui change, une phrase qui nomme l'exploit, les chiffres qui arrivent en file, puis ce qui est débloqué et le conseil pour le rang suivant. Le bouton « Niveau suivant » est là tout de suite.
+- **K.O.** : une phrase dit pourquoi (plus de vies, face à quel boss, combien d'adversaires debout) et « Continuer » relance en un toucher. Fin de survie : « Revanche » relance une survie.
+
 ## Contenu
 
 - **3 héros** au style marqué : Ayo la Tornade (rapide, jambes), Bassek le Mur (lourd, super-armure, projections), Lina le Fil (bâton, grande portée).
@@ -48,10 +56,12 @@ Astuces : double appui vers l'avant pour courir ; marcher contre un ennemi le sa
 ```
 npm run ci      # types, lint, tests unitaires, build
 npm run e2e     # parcours complet dans Chromium (bureau + téléphone), captures dans captures-e2e/
+npm run grille  # grille top 10 mobile au doigt (PORT=xxxx pour changer de port)
 ```
 
 - Tests unitaires (Vitest) : géométrie des coups, armure, combos, saisies, rage, flux des niveaux, vies et continues, objets, dangers, survie, déterminisme, sauvegarde (corruption, migration, secours), cohérence des données, dessin.
 - **Un bot joue toute l'histoire** avec chacun des trois héros, en duo, en Tranquille sans continue et en Infernal.
+- Grille top 10 mobile (`scripts/grille.mjs`, dans la CI) : bouton principal centré entre 72 et 79 % de la hauteur et d'au moins 240 × 52 px (portrait 412 × 915 et 360 × 640, paysage 915 × 412), deux touchers au plus avant de jouer, premier geste en moins de 10 s, main fantôme visible puis disparue pour de bon, cibles d'au moins 44 px, contrastes d'au moins 4,5:1, fin de niveau en file toutes les 300 ms, K.O. expliqué et relancé en un toucher. Les tests unitaires couvrent le guide (`src/core/guide.ts`), les mots de fin (`src/core/praise.ts`) et la palette (contrastes et simulation de daltonisme, ΔE ≥ 10).
 - Le parcours e2e joue la partie entière dans le navigateur, vérifie la sauvegarde et les records, le mode survie et l'interface tactile.
 - La CI bloque la publication sur GitHub Pages si une étape échoue.
 

@@ -40,13 +40,40 @@ export interface StageStats {
   kos: number;
 }
 
+/** Abscisse de départ du joueur 1 (le joueur 2 part 40 px derrière). */
+export const HERO_START_X = 90;
+
+/** Paliers du rang : chaque critère vaut 0, 1 ou 2 points (premier palier, puis second). */
+export const GRADE_STEPS = {
+  /** Temps sous le temps de référence × 1,5, puis sous le temps de référence. */
+  time: [1.5, 1],
+  /** Dégâts encaissés sous 160, puis sous 60. */
+  damage: [160, 60],
+  /** Meilleur enchaînement d'au moins 6, puis d'au moins 12 coups. */
+  combo: [6, 12],
+} as const;
+
+/** Temps de référence d'un niveau, en secondes. */
+export const parSeconds = (stage: StageDef | null): number => (stage ? stage.length * 0.09 + 50 : 200);
+
+/** Points de chaque critère du rang (0, 1 ou 2). */
+export const gradeParts = (s: StageStats, stage: StageDef | null): { time: number; damage: number; combo: number } => {
+  const par = parSeconds(stage);
+  const [t1, t2] = GRADE_STEPS.time;
+  const [d1, d2] = GRADE_STEPS.damage;
+  const [c1, c2] = GRADE_STEPS.combo;
+  return {
+    time: s.time / 60 < par * t2 ? 2 : s.time / 60 < par * t1 ? 1 : 0,
+    damage: s.damageTaken < d2 ? 2 : s.damageTaken < d1 ? 1 : 0,
+    combo: s.maxCombo >= c2 ? 2 : s.maxCombo >= c1 ? 1 : 0,
+  };
+};
+
+export const gradeOf = (pts: number): 'S' | 'A' | 'B' | 'C' => (pts >= 5 ? 'S' : pts >= 4 ? 'A' : pts >= 2 ? 'B' : 'C');
+
 export const grade = (s: StageStats, stage: StageDef | null): 'S' | 'A' | 'B' | 'C' => {
-  const par = stage ? stage.length * 0.09 + 50 : 200; // secondes
-  let pts = 0;
-  pts += s.time / 60 < par ? 2 : s.time / 60 < par * 1.5 ? 1 : 0;
-  pts += s.damageTaken < 60 ? 2 : s.damageTaken < 160 ? 1 : 0;
-  pts += s.maxCombo >= 12 ? 2 : s.maxCombo >= 6 ? 1 : 0;
-  return pts >= 5 ? 'S' : pts >= 4 ? 'A' : pts >= 2 ? 'B' : 'C';
+  const p = gradeParts(s, stage);
+  return gradeOf(p.time + p.damage + p.combo);
 };
 
 export class Game implements ControlWorld, ItemWorld {
@@ -82,7 +109,7 @@ export class Game implements ControlWorld, ItemWorld {
     this.stage = opts.mode === 'survie' ? STAGES[0] : stageById(opts.stage);
     const lives = opts.lives ?? DIFF[opts.difficulty].lives;
     opts.heroes.forEach((h, i) => {
-      const a = createHero(h, i, 90 + i * 40, 50 + i * 30, opts.carry?.[i]?.lives ?? lives);
+      const a = createHero(h, i, HERO_START_X + i * 40, 50 + i * 30, opts.carry?.[i]?.lives ?? lives);
       a.score = opts.carry?.[i]?.score ?? 0;
       a.rage = opts.carry?.[i]?.rage ?? 0;
       this.actors.push(a);

@@ -16,6 +16,7 @@ export interface Api {
   show(el: HTMLElement): void;
   startStory(heroes: HeroId[], diff: 0 | 1 | 2, stage: number): void;
   continueRun(): void;
+  quickStart(): void;
   startSurvival(heroes: HeroId[], diff: 0 | 1 | 2): void;
   applyOptions(): void;
   title(): void;
@@ -40,34 +41,42 @@ export const heroCanvas = (id: HeroId, pal: number, size: number, pose = GUARD):
   return c;
 };
 
+/**
+ * Accueil à un seul gros bouton, sous le pouce (centré à 75 % de la hauteur) : « Jouer » lance le
+ * niveau 1 tout de suite, « Continuer » reprend la partie. Modes, records et réglages restent discrets.
+ */
 export const titleScreen = (api: Api): HTMLElement => {
   const s = api.save.data;
   const run = s.run;
   const survieOk = Object.values(s.progress.cleared).some(Boolean) || s.progress.unlocked >= 4;
-  const menu = h('nav', { class: 'menu' },
-    run ? btn(`Continuer — niveau ${run.stage}`, () => { api.sfx('valider'); api.continueRun(); }, 'b-main', false) : null,
-    btn('Histoire', () => { api.sfx('valider'); api.show(selectScreen(api, 'histoire')); }, run ? '' : 'b-main'),
-    btn(survieOk ? 'Survie' : 'Survie (atteins le niveau 4)', () => { api.sfx('valider'); api.show(selectScreen(api, 'survie')); }, '', !survieOk),
-    btn('Records', () => { api.sfx('menu'); api.show(recordsScreen(api)); }),
-    btn('Commandes', () => { api.sfx('menu'); api.show(controlsScreen(api)); }),
-    btn('Options', () => { api.sfx('menu'); api.show(optionsScreen(api)); }),
-  );
+  const main = run
+    ? btn(`Continuer — niveau ${run.stage}`, () => { api.sfx('valider'); api.continueRun(); }, 'b-main b-principal')
+    : btn('Jouer', () => { api.sfx('valider'); api.quickStart(); }, 'b-main b-principal');
+  main.dataset.testid = 'principal';
+  const link = (label: string, go: () => void, disabled = false, sound = 'menu'): HTMLButtonElement =>
+    btn(label, () => { api.sfx(sound); go(); }, 'b-lien', disabled);
   return h('section', { id: 'titre', class: 'ecran titre' },
     h('div', { class: 'titre-fond', style: `background-image:url(${api.artUrl('titre')})` }),
     h('div', { class: 'titre-voile' }),
-    h('div', { class: 'titre-contenu' },
+    h('div', { class: 'titre-haut' },
       h('h1', { class: 'logo' }, h('span', { class: 'logo-kev' }, 'KEV'), h('span', { class: 'logo-rage' }, 'RAGE')),
       h('p', { class: 'accroche' }, 'Une nuit de mousson. Une ville volée. Trois poings pour la rallumer.'),
-      menu,
     ),
-    h('p', { class: 'mention' }, 'Jeu original — clavier, manette ou tactile'),
+    h('div', { class: 'titre-action' }, main),
+    h('nav', { class: 'titre-bas', 'aria-label': 'Autres modes et réglages' },
+      link('Histoire', () => api.show(selectScreen(api, 'histoire')), false, 'valider'),
+      link(survieOk ? 'Survie' : 'Survie · dès le niveau 4', () => api.show(selectScreen(api, 'survie')), !survieOk, 'valider'),
+      link('Records', () => api.show(recordsScreen(api))),
+      link('Commandes', () => api.show(controlsScreen(api))),
+      link('Options', () => api.show(optionsScreen(api))),
+    ),
   );
 };
 
 export const selectScreen = (api: Api, mode: 'histoire' | 'survie'): HTMLElement => {
   const s = api.save.data;
   let players = 1;
-  const picks: HeroId[] = ['ayo', 'lina'];
+  const picks: HeroId[] = [s.options.hero, s.options.hero === 'lina' ? 'ayo' : 'lina'];
   let diff = s.options.difficulty;
   let stage = 1;
   const root = h('section', { class: 'ecran selection' });
@@ -103,7 +112,7 @@ export const selectScreen = (api: Api, mode: 'histoire' | 'survie'): HTMLElement
     }
     const seg = <T extends number>(label: string, opts: { v: T; t: string }[], cur: T, set: (v: T) => void): HTMLElement =>
       h('div', { class: 'seg' }, h('span', { class: 'seg-l' }, label),
-        ...opts.map((o) => h('button', { class: `seg-b ${o.v === cur ? 'on' : ''}`, onclick: () => { api.sfx('menu'); set(o.v); render(); } }, o.t)));
+        ...opts.map((o) => h('button', { class: `seg-b ${o.v === cur ? 'on' : ''}`, 'aria-pressed': o.v === cur ? 'true' : 'false', onclick: () => { api.sfx('menu'); set(o.v); render(); } }, o.t)));
     const unlocked = s.progress.unlocked;
     root.append(...(<(HTMLElement | null)[]>[
       h('h2', {}, mode === 'histoire' ? 'Choisis ton combattant' : 'Survie : choisis ton combattant'),

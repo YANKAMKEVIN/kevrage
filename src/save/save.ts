@@ -7,7 +7,7 @@
  */
 import type { HeroId } from '../sim/types';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 const KEY = 'kevrage.save';
 const BACKUP = 'kevrage.save.bak';
 
@@ -25,7 +25,7 @@ export interface Run {
 }
 
 export interface SaveData {
-  options: { music: number; sfx: number; difficulty: 0 | 1 | 2; vibration: boolean; touch: 'auto' | 'on' | 'off'; lowFx: boolean };
+  options: { music: number; sfx: number; difficulty: 0 | 1 | 2; vibration: boolean; touch: 'auto' | 'on' | 'off'; lowFx: boolean; hero: HeroId };
   progress: {
     unlocked: number;
     cleared: Partial<Record<HeroId, boolean>>;
@@ -36,14 +36,17 @@ export interface SaveData {
   scores: { name: string; score: number; hero: HeroId; mode: 'histoire' | 'survie'; date: string }[];
   stats: { kos: number; playTime: number; maxCombo: number; continues: number; games: number };
   run: Run | null;
+  /** Premier geste guidé déjà fait : la main fantôme ne revient plus. */
+  tutorialDone: boolean;
 }
 
 export const defaultSave = (): SaveData => ({
-  options: { music: 0.6, sfx: 0.8, difficulty: 1, vibration: true, touch: 'auto', lowFx: false },
+  options: { music: 0.6, sfx: 0.8, difficulty: 1, vibration: true, touch: 'auto', lowFx: false, hero: 'ayo' },
   progress: { unlocked: 1, cleared: {}, stages: {}, survivalBest: 0, survivalWave: 0 },
   scores: [],
   stats: { kos: 0, playTime: 0, maxCombo: 0, continues: 0, games: 0 },
   run: null,
+  tutorialDone: false,
 });
 
 export interface Storage {
@@ -76,6 +79,13 @@ const MIGRATIONS: Record<number, Migration> = {
       progress: { ...p, unlocked: p.unlocked ?? p.niveau ?? 1, survivalBest: 0, survivalWave: 0 },
     };
   },
+  // v2 : pas de premier geste guidé. Quiconque a déjà lancé une partie sait se battre : pas de main.
+  2: (d) => {
+    const p = (d.progress ?? {}) as Record<string, unknown>;
+    const st = (d.stats ?? {}) as Record<string, unknown>;
+    const played = (typeof st.games === 'number' && st.games > 0) || (typeof p.unlocked === 'number' && p.unlocked > 1) || !!d.run;
+    return { ...d, tutorialDone: played };
+  },
 };
 
 export const migrate = (v: number, data: Record<string, unknown>): Record<string, unknown> => {
@@ -104,6 +114,7 @@ export const sanitize = (raw: Record<string, unknown>): SaveData => {
   d.options.vibration = bool(o.vibration, true);
   d.options.touch = o.touch === 'on' || o.touch === 'off' ? o.touch : 'auto';
   d.options.lowFx = bool(o.lowFx, false);
+  d.options.hero = isHero(o.hero) ? o.hero : 'ayo';
   const p = (raw.progress ?? {}) as Record<string, unknown>;
   d.progress.unlocked = Math.round(num(p.unlocked, 1, 1, 6));
   const cl = (p.cleared ?? {}) as Record<string, unknown>;
@@ -147,6 +158,7 @@ export const sanitize = (raw: Record<string, unknown>): SaveData => {
     };
     while (d.run.carry.length < d.run.heroes.length) d.run.carry.push({ lives: 3, score: 0, rage: 0 });
   }
+  d.tutorialDone = bool(raw.tutorialDone, false);
   return d;
 };
 

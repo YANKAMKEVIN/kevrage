@@ -37,6 +37,8 @@ jobs:
       - run: npm run e2e
         env:
           VITESSE: 30
+      - name: Grille top 10 mobile (accueil, premier geste guidé, cibles, contrastes, fin de niveau)
+        run: npm run grille
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -23,7 +23,7 @@ export class TouchControls {
       const down = (e: PointerEvent): void => {
         e.preventDefault();
         b.setPointerCapture?.(e.pointerId);
-        this.input.touch[key] = true;
+        this.input.press(key);
         b.classList.add('on');
         if (this.vibrate()) navigator.vibrate?.(12);
       };

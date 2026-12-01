@@ -14,6 +14,7 @@ export interface Pad {
 
 const emptyPad = (): Pad => ({ mx: 0, my: 0, attack: false, jump: false, special: false, rage: false, pause: false, run: false });
 
+export type TouchKey = 'attack' | 'jump' | 'special' | 'rage';
 type Action = 'up' | 'down' | 'left' | 'right' | 'attack' | 'jump' | 'special' | 'rage' | 'pause';
 
 /** Touches (codes physiques, donc AZERTY et QWERTY marchent pareil). */
@@ -39,6 +40,8 @@ export class Input {
   private prev: Pad[] = [emptyPad(), emptyPad()];
   /** Commandes tactiles (alimentées par l'interface). */
   touch: Pad = emptyPad();
+  /** Boutons tactiles touchés depuis la dernière lecture : une tape plus brève qu'une image compte quand même. */
+  private touchLatch = new Set<TouchKey>();
   players = 1;
   anyPressed = false;
 
@@ -94,10 +97,11 @@ export class Input {
       const t = this.touch;
       if (t.mx) p.mx = t.mx;
       if (t.my) p.my = t.my;
-      p.attack ||= t.attack;
-      p.jump ||= t.jump;
-      p.special ||= t.special;
-      p.rage ||= t.rage;
+      const l = this.touchLatch;
+      p.attack ||= t.attack || l.has('attack');
+      p.jump ||= t.jump || l.has('jump');
+      p.special ||= t.special || l.has('special');
+      p.rage ||= t.rage || l.has('rage');
       p.pause ||= t.pause;
       p.run ||= t.run;
     } else {
@@ -122,6 +126,7 @@ export class Input {
     it.run = p.run;
     this.prev[player] = p;
     if (player >= this.players - 1) this.latch.clear();
+    if (player === 0) this.touchLatch.clear();
     return it;
   }
 
@@ -140,9 +145,16 @@ export class Input {
     return r;
   }
 
+  /** Appui sur un bouton tactile (retenu jusqu'à la prochaine lecture). */
+  press(key: TouchKey): void {
+    this.touch[key] = true;
+    this.touchLatch.add(key);
+  }
+
   clear(): void {
     this.keys.clear();
     this.latch.clear();
+    this.touchLatch.clear();
     this.touch = emptyPad();
   }
 }
