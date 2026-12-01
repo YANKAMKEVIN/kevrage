@@ -36,6 +36,31 @@ describe('sauvegarde', () => {
     expect(d.options.music).toBe(0.3);
     expect(migrate(SAVE_VERSION, { a: 1 })).toEqual({ a: 1 });
   });
+  it('migre une sauvegarde v2 : la main fantôme ne revient pas à qui a déjà joué', () => {
+    const wrap = (v: number, data: unknown): string => { const body = JSON.stringify(data); return JSON.stringify({ v, data: body, sum: checksum(body) }); };
+    const v2 = (o: Record<string, unknown>) => ({ options: { music: 0.3 }, progress: { unlocked: 1 }, scores: [], stats: { games: 0 }, run: null, ...o });
+    expect(SAVE_VERSION).toBe(3);
+    expect(decode(wrap(2, v2({})))!.tutorialDone).toBe(false);
+    expect(decode(wrap(2, v2({ stats: { games: 2 } })))!.tutorialDone).toBe(true);
+    expect(decode(wrap(2, v2({ progress: { unlocked: 3 } })))!.tutorialDone).toBe(true);
+    const d = decode(wrap(2, v2({ stats: { games: 1 } })))!;
+    expect(d.options.music).toBe(0.3);
+    expect(d.options.hero).toBe('ayo');
+    // Une v1 passe aussi par la v2 : elle avait forcément une progression.
+    expect(decode(wrap(1, { progress: { niveau: 2 }, stats: {} }))!.tutorialDone).toBe(true);
+  });
+  it('retient le premier geste guidé et le héros préféré', () => {
+    const mem = new Mem();
+    const a = new SaveStore(mem);
+    expect(a.data.tutorialDone).toBe(false);
+    a.data.tutorialDone = true;
+    a.data.options.hero = 'lina';
+    a.save();
+    const b = new SaveStore(mem);
+    expect(b.data.tutorialDone).toBe(true);
+    expect(b.data.options.hero).toBe('lina');
+    expect(sanitize({ options: { hero: 'inconnu' }, tutorialDone: 'oui' })).toMatchObject({ options: { hero: 'ayo' }, tutorialDone: false });
+  });
   it('corrige les valeurs aberrantes au lieu de planter', () => {
     const d = sanitize({ options: { music: 9, difficulty: 'x' }, progress: { unlocked: 99 }, scores: [{ hero: 'inconnu', score: 5 }, { hero: 'ayo', score: 10, name: 'ABCDEFGHIJKLMN' }], run: { heroes: ['zz'] } });
     expect(d.options.music).toBe(1);
