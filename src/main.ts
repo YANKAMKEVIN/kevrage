@@ -16,6 +16,10 @@ import { clear, focusables, moveFocus } from './ui/dom';
 import { endingScreen, overScreen, pauseScreen, resultsScreen } from './ui/flow';
 import { controlsScreen, optionsScreen, storyScreen, titleScreen, type Api } from './ui/screens';
 import { TouchControls } from './ui/touch';
+import { Coach } from './ui/coach';
+import { guideCompleted, guideStep } from './core/guide';
+import { defeatLine, survivalLine } from './core/praise';
+import { BOSSES } from './sim/enemies';
 import { initNatif, isNative } from './native/natif';
 
 type State = 'menu' | 'play' | 'pause' | 'results' | 'over' | 'ending';
@@ -36,6 +40,7 @@ class App implements Api {
   readonly ctx: CanvasRenderingContext2D;
   readonly ui: HTMLElement;
   readonly touch: TouchControls;
+  readonly coach: Coach;
   private sawTouch = false;
   state: State = 'menu';
   game: Game | null = null;
@@ -62,7 +67,8 @@ class App implements Api {
     this.renderer = new Renderer(this.images);
     this.touch = new TouchControls(this.input, () => this.save.data.options.vibration);
     this.touch.onPause = () => this.pause();
-    document.getElementById('app')!.append(this.touch.root);
+    this.coach = new Coach(this.touch.root);
+    document.getElementById('app')!.append(this.touch.root, this.coach.root);
     for (const k of ART_KEYS) {
       const img = new Image();
       img.decoding = 'async';
@@ -148,7 +154,14 @@ class App implements Api {
 
   // ——— Parties ———
 
+  /** Bouton principal de l'accueil : niveau 1 tout de suite, avec le dernier héros choisi. */
+  quickStart(): void {
+    const o = this.save.data.options;
+    this.startStory([o.hero], o.difficulty, 1);
+  }
+
   startStory(heroes: HeroId[], diff: 0 | 1 | 2, stage: number): void {
+    if (heroes.length === 1) this.save.data.options.hero = heroes[0];
     this.heroes = heroes;
     this.difficulty = diff;
     this.save.data.stats.games++;
@@ -172,6 +185,7 @@ class App implements Api {
   }
 
   startSurvival(heroes: HeroId[], diff: 0 | 1 | 2): void {
+    if (heroes.length === 1) this.save.data.options.hero = heroes[0];
     this.heroes = heroes;
     this.difficulty = diff;
     this.save.data.stats.games++;
@@ -256,6 +270,7 @@ class App implements Api {
       if (m.dy) moveFocus(this.ui, m.dy);
       if (m.dx && this.ui.querySelector('.cartes')) moveFocus(this.ui, m.dx);
     }
+    if (this.state !== 'play') this.coach.set(null, false);
     if (g && this.state !== 'menu') {
       const s = this.canvas.width / VIEW_W;
       this.ctx.setTransform(s, 0, 0, s, 0, 0);
@@ -275,6 +290,7 @@ class App implements Api {
       return it;
     });
     if (this.state !== 'play') return;
+    if (!BOT) this.guide(g, intents[0]);
     g.step(intents);
     this.renderer.feed(g);
     this.handleEvents(g);
@@ -284,6 +300,19 @@ class App implements Api {
     if (g.phase === 'boss' && this.music !== 'boss') this.setMusic('boss');
     if (g.phase === 'clear' && g.phaseT > (BOT ? 60 : 200)) this.stageCleared(g);
     else if (g.phase === 'over' && g.phaseT > 90) this.gameOver(g);
+  }
+
+  /** Premier geste guidé : la main suit l'étape, et s'en va pour de bon au premier coup donné à portée. */
+  private guide(g: Game, it: Intent): void {
+    const s = this.save.data;
+    const step = guideStep(g, s.tutorialDone);
+    if (guideCompleted(step, it.attack)) {
+      s.tutorialDone = true;
+      this.save.save();
+      this.coach.set(null, false);
+      return;
+    }
+    this.coach.set(step, this.touch.root.classList.contains('visible'));
   }
 
   private handleEvents(g: Game): void {
@@ -329,12 +358,20 @@ class App implements Api {
     if (g.survival) {
       const score = g.heroes.reduce((a, hh) => a + hh.score, 0);
       const s = this.save.data.progress;
+      const best = s.survivalWave;
       s.survivalBest = Math.max(s.survivalBest, score);
       s.survivalWave = Math.max(s.survivalWave, g.survivalWave);
       this.save.save();
-      return this.ending(score, 'survie', `Vague ${g.survivalWave} atteinte`);
+      return this.ending(score, 'survie', `Vague ${g.survivalWave} atteinte`, survivalLine(g.survivalWave, best));
     }
-    this.show(overScreen(this, () => {
+    const boss = g.boss && g.boss.state !== 'dead' ? g.boss : null;
+    const why = defeatLine({
+      stageName: g.stage.name,
+      bossName: boss ? BOSSES[boss.kind]?.name ?? null : null,
+      bossHpRatio: boss ? boss.hp / boss.maxHp : 0,
+      enemiesLeft: g.enemies.length,
+    });
+    this.show(overScreen(this, why, () => {
       this.save.data.stats.continues++;
       g.continueGame();
       this.state = 'play';
@@ -347,22 +384,26 @@ class App implements Api {
     }));
   }
 
-  private ending(score: number, mode: 'histoire' | 'survie', extra = ''): void {
+  private ending(score: number, mode: 'histoire' | 'survie', extra = '', why = ''): void {
     this.state = 'ending';
     this.setMusic('fin');
-    const done = (name: string): void => {
+    const record = (name: string): void => {
       this.save.addScore(name, score, this.heroes[0], mode);
       this.save.save();
+    };
+    const done = (name: string): void => {
+      record(name);
       this.title();
     };
-    if (BOT) {
-      this.state = 'ending';
-      (window as unknown as { __fin: boolean }).__fin = true;
-      this.show(endingScreen(this, this.heroes, score, mode, extra, done));
-      return;
-    }
-    this.show(endingScreen(this, this.heroes, score, mode, extra, done));
+    // La survie finit toujours par une défaite : la revanche se lance en un toucher.
+    const again = mode === 'survie' ? (name: string): void => {
+      record(name);
+      this.startSurvival(this.heroes, this.difficulty);
+    } : undefined;
+    if (BOT) (window as unknown as { __fin: boolean }).__fin = true;
+    this.show(endingScreen(this, { heroes: this.heroes, score, mode, extra, why }, done, again));
   }
+
 
   private menuKeys(e: KeyboardEvent): void {
     if (this.state === 'play') return;
