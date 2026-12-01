@@ -12,7 +12,7 @@ const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright');
 
 const OUT = process.env.OUT ?? 'captures-e2e';
-const PORT = 4181;
+const PORT = Number(process.env.PORT ?? 4181);
 mkdirSync(OUT, { recursive: true });
 
 const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'pipe', detached: true });
