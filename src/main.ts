@@ -154,20 +154,24 @@ class App implements Api {
 
   // ——— Parties ———
 
-  /** Bouton principal de l'accueil : niveau 1 tout de suite, avec le dernier héros choisi. */
+  /**
+   * Bouton principal de l'accueil : niveau 1 tout de suite, avec le dernier héros choisi, sans la carte
+   * de récit (le nom du niveau s'affiche en jeu) : un seul toucher avant le premier coup.
+   */
   quickStart(): void {
     const o = this.save.data.options;
-    this.startStory([o.hero], o.difficulty, 1);
+    this.startStory([o.hero], o.difficulty, 1, true);
   }
 
-  startStory(heroes: HeroId[], diff: 0 | 1 | 2, stage: number): void {
+  startStory(heroes: HeroId[], diff: 0 | 1 | 2, stage: number, direct = false): void {
     if (heroes.length === 1) this.save.data.options.hero = heroes[0];
     this.heroes = heroes;
     this.difficulty = diff;
     this.save.data.stats.games++;
     this.save.data.run = { stage, heroes, difficulty: diff, carry: heroes.map(() => ({ lives: [5, 3, 2][diff], score: 0, rage: 0 })) };
     this.save.save();
-    this.storyIntro(stage);
+    if (direct) this.launch({ mode: 'histoire', stage });
+    else this.storyIntro(stage);
   }
 
   continueRun(): void {
