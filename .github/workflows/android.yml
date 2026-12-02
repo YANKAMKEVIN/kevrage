@@ -102,7 +102,11 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
-          target: google_apis
+          # Image Android de base (AOSP, sans services Google), comme Kevmarée : avec google_apis,
+          # le lanceur Google repassait devant l'appli pendant la partie (« appli passée derrière
+          # l'écran d'accueil ») ; le jeu se mettait en pause, les touchers tombaient sur l'écran
+          # de pause et la cadence se mesurait appli cachée (3 i/s au lieu de 7 à 9).
+          target: default
           arch: x86_64
           profile: pixel_7
           cores: 4
