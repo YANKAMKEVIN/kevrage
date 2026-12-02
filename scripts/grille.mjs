@@ -1,7 +1,7 @@
 /**
  * Grille top 10 mobile, mesurée dans un vrai navigateur, au doigt, sur un téléphone neuf :
  * accueil à un seul gros bouton sous le pouce (72-79 % de la hauteur, au moins 240 × 52),
- * deux touchers au plus avant de jouer, premier geste en moins de 10 s guidé par une main fantôme
+ * un seul toucher avant de jouer, premier geste en moins de 10 s guidé par une main fantôme
  * qui ne vole aucun toucher puis disparaît pour de bon, cibles d'au moins 44 px, contrastes,
  * fin de niveau qui arrive en file et K.O. qui dit pourquoi et se relance en un toucher.
  * Usage : npm run build && npm run grille   (PORT=xxxx pour un autre port, CHROME_PATH pour un autre Chromium)
@@ -124,7 +124,7 @@ for (const viewport of [{ width: 412, height: 915 }, { width: 360, height: 640 }
   await ctx.close();
 }
 
-// ——— 2. Premier lancement en paysage (comme l'appli) : deux touchers, puis la main guide ———
+// ——— 2. Premier lancement en paysage (comme l'appli) : un seul toucher, puis la main guide ———
 const ctx = await phone({ width: 915, height: 412 });
 const page = await ctx.newPage();
 watch(page);
@@ -139,16 +139,9 @@ await targets(page, 'accueil paysage');
 let taps = 0;
 await main.tap();
 taps++;
-await page.waitForSelector('.recit');
-await settled(page, '.recit');
-const go = page.getByRole('button', { name: 'En route' });
-const gb = await go.boundingBox();
-check(gb.y + gb.height <= 412 && gb.width >= 240 && gb.height >= 44, `« En route » visible sans défiler (${Math.round(gb.width)} × ${Math.round(gb.height)})`);
-await targets(page, 'récit du niveau 1');
-await go.tap();
-taps++;
 await page.waitForFunction(() => window.__kevrage.state === 'play');
-check(taps <= 2, `${taps} touchers entre l'accueil et la partie (2 au plus)`);
+check(taps === 1, `${taps} toucher entre l'accueil et la partie (1, sans carte de récit)`);
+check((await page.locator('.recit').count()) === 0, 'pas de carte de récit avant le premier niveau lancé depuis « Jouer »');
 
 // La main se pose sur le joystick ; FRAPPE et les autres boutons s'assombrissent.
 const hand = page.getByTestId('main-guide');
@@ -199,8 +192,14 @@ await page.reload();
 const cont = await home(page, 'retour');
 check(/Continuer — niveau 1/.test(await cont.textContent()), 'partie en cours : le bouton principal dit « Continuer — niveau 1 »');
 await cont.tap();
+// La reprise passe par le récit du niveau : lisible et « En route » visible sans défiler.
+await page.waitForSelector('.recit');
 await settled(page, '.recit');
-await page.getByRole('button', { name: 'En route' }).tap();
+const go = page.getByRole('button', { name: 'En route' });
+const gb = await go.boundingBox();
+check(gb.y + gb.height <= 412 && gb.width >= 240 && gb.height >= 44, `« En route » visible sans défiler (${Math.round(gb.width)} × ${Math.round(gb.height)})`);
+await targets(page, 'récit du niveau 1');
+await go.tap();
 await page.waitForFunction(() => window.__kevrage.state === 'play');
 await page.waitForTimeout(2500);
 check(!(await page.locator('#guide').isVisible()), 'après rechargement, la main ne revient pas');
