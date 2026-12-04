@@ -163,6 +163,13 @@ for (let i = 0; i < 4; i++) {
   await mob.waitForTimeout(120);
 }
 await shot(mob, '42_mobile_jeu');
+// Plein écran : sur un téléphone 19,5:9 en paysage, le jeu prend toute la largeur (pas de bandes vides).
+const plein = await mob.evaluate(() => {
+  const r = document.getElementById('jeu').getBoundingClientRect();
+  return { w: r.width, h: r.height, ww: innerWidth, wh: innerHeight };
+});
+if (plein.w < plein.ww - 2 || plein.h < plein.wh - 2) await fail('le jeu ne remplit pas l\'écran du téléphone ' + JSON.stringify(plein));
+console.log(`✔ plein écran sur téléphone (${Math.round(plein.w)} × ${Math.round(plein.h)})`);
 const fps = await mob.evaluate(() => new Promise((res) => {
   let n = 0;
   const t0 = performance.now();

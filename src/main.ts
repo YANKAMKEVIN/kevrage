@@ -6,6 +6,7 @@ import './ui/style.css';
 import { Audio } from './audio/audio';
 import { Bot } from './bot/bot';
 import { Input } from './input/input';
+import { cadrage, regler, type Cadrage } from './render/cadre';
 import { Renderer, type Images } from './render/renderer';
 import { SaveStore } from './save/save';
 import { VIEW_H, VIEW_W } from './sim/constants';
@@ -40,6 +41,8 @@ class App implements Api {
   readonly ctx: CanvasRenderingContext2D;
   readonly ui: HTMLElement;
   readonly touch: TouchControls;
+  private cadre: Cadrage = cadrage(VIEW_W, VIEW_H, false);
+  private cadreTactile = false;
   readonly coach: Coach;
   private sawTouch = false;
   state: State = 'menu';
@@ -144,11 +147,19 @@ class App implements Api {
     this.updateTouch();
   }
 
+  /** Écran tactile : média « pointer: coarse », appli Android, ou un premier toucher reçu
+   * (certains Android, dont l'émulateur, annoncent un pointeur fin). */
+  private estTactile(): boolean {
+    return this.sawTouch || isNative() || (window.matchMedia?.('(pointer: coarse)').matches ?? false);
+  }
+
   private updateTouch(): void {
     const o = this.save.data.options.touch;
-    // Écran tactile : média « pointer: coarse », appli Android, ou un premier toucher reçu
-    // (certains Android, dont l'émulateur, annoncent un pointeur fin).
-    const coarse = this.sawTouch || isNative() || (window.matchMedia?.('(pointer: coarse)').matches ?? false);
+    const coarse = this.estTactile();
+    if (coarse !== this.cadreTactile) {
+      this.cadreTactile = coarse;
+      this.resize();
+    }
     this.touch.show(this.state === 'play' && (o === 'on' || (o === 'auto' && coarse)) && this.heroes.length === 1);
   }
 
@@ -242,9 +253,10 @@ class App implements Api {
   private resize(): void {
     const ww = window.innerWidth;
     const wh = window.innerHeight;
-    const k = Math.min(ww / VIEW_W, wh / VIEW_H);
-    const cw = Math.floor(VIEW_W * k);
-    const ch = Math.floor(VIEW_H * k);
+    const c = cadrage(ww, wh, this.estTactile());
+    this.cadre = c;
+    regler(c);
+    const { cw, ch } = c;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.canvas.style.width = `${cw}px`;
     this.canvas.style.height = `${ch}px`;
@@ -276,8 +288,8 @@ class App implements Api {
     }
     if (this.state !== 'play') this.coach.set(null, false);
     if (g && this.state !== 'menu') {
-      const s = this.canvas.width / VIEW_W;
-      this.ctx.setTransform(s, 0, 0, s, 0, 0);
+      const s = this.canvas.width / this.cadre.vw;
+      this.ctx.setTransform(s, 0, 0, s, this.cadre.ox * s, 0);
       this.renderer.draw(this.ctx, g, this.time);
     } else {
       this.ctx.setTransform(1, 0, 0, 1, 0, 0);
