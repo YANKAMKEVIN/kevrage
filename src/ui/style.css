@@ -200,7 +200,7 @@ td.num { text-align: right; font: 18px var(--titre); letter-spacing: 1px; }
   .exploit, .suite { font-size: 12px; }
   .suite { padding: 4px 8px; }
   .res-boite .rang-grand { width: 64px; height: 64px; padding-top: 3px; font-size: 44px; position: absolute; top: -10px; right: 12px; }
-  .res-boite .file > :nth-child(2) { padding-right: 64px; }
+  .res-boite .file > :nth-child(2) { padding-right: 92px; }
   .res-boite .nouveau { font-size: 16px; }
   .res-boite .actions { margin-top: 4px; }
   .recit-boite { padding: 18px 20px 14px; gap: 6px; }
