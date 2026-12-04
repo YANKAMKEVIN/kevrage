@@ -56,8 +56,10 @@ const contrast = (css, bg) => {
   const [hi, lo] = [lum(c), lum(bg)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
 };
-const ENCRE = [11, 7, 16];
-const ACTION = [[216, 27, 70], [163, 18, 74]]; // les deux bouts du dégradé du bouton principal
+// Les teintes de l'affiche : encre, blanc papier, et le rouge du bandeau d'action (trame d'encre comprise, plus sombre).
+const ENCRE = [17, 19, 24];
+const PAPIER = [244, 244, 244];
+const ACTION = [[215, 38, 61]];
 const readable = async (page, selectors, bgs) => {
   for (const sel of selectors) {
     const color = await page.locator(sel).first().evaluate((el) => getComputedStyle(el).color);
@@ -109,6 +111,12 @@ const home = async (page, label) => {
   check((await page.locator('#titre .b-main').count()) === 1, `${label} : une seule couleur d'action à l'accueil`);
   check(at >= 0.72 && at <= 0.79, `${label} : bouton principal centré à ${(at * 100).toFixed(1)} % de la hauteur (72-79 %)`);
   check(b.width >= 240 && b.height >= 52, `${label} : bouton principal de ${Math.round(b.width)} × ${Math.round(b.height)} (au moins 240 × 52)`);
+  // Rien ne sort de l'affiche : le titre (incliné), le bandeau d'action et les liens du générique.
+  const overflow = await page.evaluate(() => {
+    const out = (sel) => [...document.querySelectorAll(sel)].some((e) => { const r = e.getBoundingClientRect(); return r.left < 0 || r.top < 0 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5; });
+    return out('#titre .b-lien') || out('#titre .logo') || out('[data-testid=principal]');
+  });
+  check(!overflow, `${label} : titre, bandeau d'action et générique tiennent dans l'écran`);
   return main;
 };
 
@@ -119,9 +127,22 @@ for (const viewport of [{ width: 412, height: 915 }, { width: 360, height: 640 }
   watch(page);
   await page.goto(BASE);
   await home(page, `portrait ${viewport.width}×${viewport.height}`);
+  // Affiche debout : l'accroche est sur son bandeau rouge, le générique sur sa bande d'encre.
+  await readable(page, ['.accroche'], ACTION);
+  await readable(page, ['.b-lien:not(:disabled)', '.b-lien:disabled'], [ENCRE]);
   await targets(page, `accueil ${viewport.width}×${viewport.height}`);
   await page.screenshot({ path: `${OUT}/50_grille_accueil_${viewport.width}.png` });
   await ctx.close();
+}
+
+// ——— 1 bis. Affiche couchée sur d'autres écrans (tablette, ordinateur) : rien ne déborde ———
+for (const viewport of [{ width: 1024, height: 768 }, { width: 1280, height: 720 }, { width: 1920, height: 1080 }, { width: 800, height: 360 }]) {
+  const wide = await browser.newContext({ viewport });
+  const wp = await wide.newPage();
+  watch(wp);
+  await wp.goto(BASE);
+  await home(wp, `paysage ${viewport.width}×${viewport.height}`);
+  await wide.close();
 }
 
 // ——— 2. Premier lancement en paysage (comme l'appli) : un seul toucher, puis la main guide ———
@@ -131,8 +152,10 @@ watch(page);
 const t0 = Date.now();
 await page.goto(BASE);
 const main = await home(page, 'paysage 915×412');
-check((await main.textContent()).trim() === 'Jouer', 'nouveau joueur : le bouton principal dit « Jouer »');
-await readable(page, ['.accroche', '.b-lien:not(:disabled)', '.b-lien:disabled'], [ENCRE]);
+check((await main.textContent()).trim() === 'Cogner', 'nouveau joueur : le bouton principal dit « Cogner »');
+await readable(page, ['.accroche'], ACTION);
+await readable(page, ['.b-lien:not(:disabled)', '.b-lien:disabled'], [ENCRE]);
+check(await page.locator('.logo').evaluate((e) => getComputedStyle(e, '::before').animationName === 'reperage'), 'mouvement signature : le repérage de la plaque turquoise saute sous le titre');
 await readable(page, ['.b-principal'], ACTION);
 await targets(page, 'accueil paysage');
 
@@ -141,7 +164,7 @@ await main.tap();
 taps++;
 await page.waitForFunction(() => window.__kevrage.state === 'play');
 check(taps === 1, `${taps} toucher entre l'accueil et la partie (1, sans carte de récit)`);
-check((await page.locator('.recit').count()) === 0, 'pas de carte de récit avant le premier niveau lancé depuis « Jouer »');
+check((await page.locator('.recit').count()) === 0, 'pas de carte de récit avant le premier niveau lancé depuis « Cogner »');
 
 // La main se pose sur le joystick ; FRAPPE et les autres boutons s'assombrissent.
 const hand = page.getByTestId('main-guide');
@@ -149,7 +172,7 @@ await hand.waitFor({ state: 'visible' });
 check((await kev(page)).step === 'avancer', 'la main montre d’abord le joystick');
 check(await page.locator('.t-pad').evaluate((e) => getComputedStyle(e).filter.includes('brightness')), 'le reste des commandes est assombri (filter)');
 check(await hand.evaluate((e) => getComputedStyle(e).pointerEvents === 'none'), 'la main ne prend aucun toucher (pointer-events: none)');
-await readable(page, ['.guide-consigne'], [ENCRE]);
+await readable(page, ['.guide-consigne'], ACTION);
 await targets(page, 'commandes tactiles');
 await page.screenshot({ path: `${OUT}/51_grille_main_joystick.png` });
 
@@ -216,7 +239,7 @@ await page.waitForSelector('.over');
 await settled(page, '.over');
 const why = (await page.getByTestId('pourquoi').textContent()).trim();
 check(/^Plus de vies/.test(why) && why.length < 110, `K.O. expliqué en une phrase : « ${why} »`);
-await readable(page, ['.pourquoi', '.over .b-ghost'], [[30, 0, 10]]);
+await readable(page, ['.pourquoi', '.over .b-ghost'], [ENCRE]);
 await targets(page, 'écran K.O.');
 await page.screenshot({ path: `${OUT}/53_grille_ko.png` });
 await page.getByRole('button', { name: /Continuer/ }).tap();
@@ -248,7 +271,9 @@ const next = (await page.getByTestId('suite').textContent()).trim();
 check(title.length > 8 && perf.length > 10, `victoire : « ${title} », « ${perf} »`);
 check(/Débloqué : le niveau 2/.test(next), `prochaine récompense : « ${next} »`);
 check((await page.locator('.resultats button', { hasText: 'Revanche' }).count()) === 0, 'pas de « Revanche » après une victoire');
-await readable(page, ['.surtitre', '.exploit', '.suite', '.res-outro', '.ligne span'], [ENCRE, [36, 21, 47]]);
+await readable(page, ['.surtitre'], ACTION);
+// Le coupon « suite » est teinté de turquoise à 20 % sur le papier.
+await readable(page, ['.exploit', '.suite', '.res-outro', '.ligne span'], [PAPIER, [204, 234, 232]]);
 await targets(page, 'fin de niveau');
 const fits = await page.evaluate(() => { const ui = document.getElementById('ui'); return ui.scrollHeight <= ui.clientHeight + 1; });
 check(fits, 'téléphone à l’horizontale : la fin de niveau tient dans l’écran sans défiler');
@@ -263,6 +288,7 @@ await cp.goto(BASE);
 await cp.waitForSelector('#titre');
 const noBounce = await cp.getByTestId('principal').evaluate((e) => getComputedStyle(e).animationName);
 check(noBounce === 'none', 'mouvement réduit : pas de rebond à l’accueil');
+check(await cp.locator('.logo').evaluate((e) => getComputedStyle(e, '::before').animationName === 'none'), 'mouvement réduit : le repérage ne saute plus');
 await calm.close();
 
 await browser.close();
