@@ -1,0 +1,146 @@
+/*
+ * « Affiche de film de kung-fu » : l'interface est imprimée en offset.
+ * Matière : papier d'affiche et trames de demi-teinte. Bouton : le bandeau oblique, tiré en deux passes
+ * (la plaque de couleur devant, une seconde plaque décalée derrière). Mouvement : le repérage qui saute.
+ * --trame (masque de demi-teinte) et --eclat (étoile) sont posés par installerAffiche().
+ */
+
+/* ——— Trame de demi-teinte dans un coin des écrans sombres ——— */
+.ecran::before { content: ''; position: absolute; z-index: -1; inset: 0; pointer-events: none; color: var(--turquoise); opacity: 0.4; background: var(--points) 0 0 / 9px 9px; -webkit-mask-image: linear-gradient(205deg, #000 0%, transparent 34%); mask-image: linear-gradient(205deg, #000 0%, transparent 34%); }
+.over::before { color: var(--rouge-affiche); opacity: 0.7; }
+.pause::before, .titre::before, .recit::before, .fin::before { content: none; }
+
+/* ——— Mention : petites capitales serrées, comme « … présente » en haut d'une affiche ——— */
+.mention { margin: 0; font: 600 11px/1.2 var(--corps); letter-spacing: 3.5px; text-transform: uppercase; color: var(--gris); text-align: center; }
+.mention::before, .mention::after { content: '—'; margin: 0 8px; color: var(--rouge); }
+.feuille .mention { color: var(--encre-douce); }
+.feuille .mention::before, .feuille .mention::after { color: var(--action-fonce); }
+
+/* ——— Feuille : papier d'affiche, texte à l'encre, seconde plaque rouge décalée ——— */
+.feuille { position: relative; display: flex; flex-direction: column; align-items: center; gap: 12px; width: min(1040px, 100%); padding: 22px 20px 20px; color: var(--encre); background: var(--papier); box-shadow: 7px 7px 0 var(--rouge-affiche); }
+.feuille::after { content: ''; position: absolute; right: 0; bottom: 0; width: 100%; height: 48px; pointer-events: none; background: var(--turquoise); opacity: 0.32; -webkit-mask: var(--trame) repeat-x 0 100% / 8px 48px; mask: var(--trame) repeat-x 0 100% / 8px 48px; }
+.feuille > * { position: relative; z-index: 1; }
+.feuille h2 { color: var(--encre); text-shadow: 2px 2px 0 var(--turquoise); }
+.feuille h3 { color: var(--action-fonce); border-bottom: 2px solid var(--encre); }
+.options .feuille { width: min(520px, 100%); }
+.records .feuille { width: min(780px, 100%); }
+.recit-boite.feuille, .res-boite.feuille { align-items: stretch; width: auto; }
+
+/* ——— Bandeau oblique : le bouton. Deux plaques inclinées derrière le libellé ——— */
+.b { --fond: var(--papier); --plaque: var(--turquoise); position: relative; isolation: isolate; min-height: 48px; padding: 12px 26px 10px; font: 23px/1 var(--titre); letter-spacing: 1.5px; text-transform: uppercase; color: var(--encre); background: none; border: 0; border-radius: 0; cursor: pointer; transition: transform 0.1s; }
+.b::before, .b::after { content: ''; position: absolute; z-index: -1; inset: 0; transform: skewX(-12deg); transition: transform 0.12s; }
+.b::before { background: var(--plaque); transform: skewX(-12deg) translate(5px, 5px); }
+.b::after { background: var(--fond); }
+.b:hover::before, .b:focus-visible::before { transform: skewX(-12deg) translate(9px, 8px); }
+/* Focus : un filet qui suit le biais du bandeau (clavier, manette). */
+.b:focus-visible { outline: none; }
+.b:focus-visible::after { box-shadow: 0 0 0 3px var(--encre), 0 0 0 6px var(--turquoise); }
+.b:active { transform: translate(3px, 3px); }
+.b:active::before { transform: skewX(-12deg) translate(2px, 2px); }
+.feuille .b { --fond: var(--encre); --plaque: var(--turquoise); color: var(--papier); }
+/* Le bandeau d'action : rouge affiche, ombré d'une trame à droite. */
+.b-main, .feuille .b-main { --plaque: var(--turquoise); color: #fff; text-shadow: 2px 2px 0 rgba(17, 19, 24, 0.55); }
+.b-main::after { color: rgba(17, 19, 24, 0.3); background: linear-gradient(90deg, var(--action) 52%, rgba(215, 38, 61, 0) 100%), var(--points) 0 0 / 5px 5px, var(--action); }
+.feuille .b-main { --plaque: var(--encre); }
+/* Sortie discrète : le libellé souligné d'un trait rouge, sans plaque. */
+.b-ghost, .feuille .b-ghost, .b-danger, .feuille .b-danger { --fond: transparent; color: var(--papier); }
+.b-ghost::before, .b-danger::before { content: none; }
+.b-ghost::after, .b-danger::after { inset: auto 14px 6px; height: 4px; background: var(--rouge-affiche); transform: skewX(-30deg); }
+.b-ghost:hover::after, .b-ghost:focus-visible::after, .b-danger:hover::after, .b-danger:focus-visible::after { background: var(--turquoise); box-shadow: none; transform: skewX(-30deg) scaleX(1.12); }
+.b-ghost:focus-visible, .b-danger:focus-visible { outline: 3px solid var(--turquoise); outline-offset: 2px; }
+.feuille .b-ghost { color: var(--encre); }
+.b-danger, .feuille .b-danger { color: var(--action-fonce); }
+.b-small { min-width: 104px; min-height: 44px; padding: 9px 16px 7px; font-size: 19px; }
+.feuille .b-small { --fond: rgba(17, 19, 24, 0.12); --plaque: transparent; color: var(--encre); }
+.feuille .b-small.on { --fond: var(--encre); --plaque: var(--turquoise); color: var(--papier); }
+.b-small.on::after { clip-path: none; }
+.b:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+/* ——— Écran titre : l'affiche. Illustration, bandeau oblique, papier, générique ——— */
+.titre { --logo: clamp(64px, 27vw, 136px); --pente: -7deg; --pli: calc(75% - 30px - var(--logo) * 1.34 - 78px); display: block; height: 100%; padding: 0; overflow: hidden; background: var(--papier); color: var(--encre); }
+.titre-fond { position: absolute; inset: 0 0 auto; height: 64%; background: var(--nuit) 50% 12% / cover no-repeat; }
+/* Demi-teinte : les points d'encre grossissent en descendant vers le pli. */
+.titre-trame { position: absolute; left: -20%; width: 140%; top: calc(var(--pli) - 71px); height: 72px; background: var(--encre); transform: rotate(var(--pente)); transform-origin: 50% 100%; -webkit-mask: var(--trame) repeat-x 0 0 / 12px 72px; mask: var(--trame) repeat-x 0 0 / 12px 72px; }
+.titre-papier { position: absolute; left: -20%; width: 140%; top: var(--pli); height: 120%; transform: rotate(var(--pente)); transform-origin: 50% 0; background: var(--papier); }
+/* Un coin de trame turquoise sur le papier, sous le titre. */
+.titre-papier::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 60%; color: var(--turquoise); opacity: 0.5; background: var(--points) 0 0 / 8px 8px; -webkit-mask-image: linear-gradient(100deg, transparent 55%, #000 100%); mask-image: linear-gradient(100deg, transparent 55%, #000 100%); }
+.titre-presente { position: absolute; left: max(14px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); color: #fff; text-align: left; text-shadow: 0 1px 0 var(--encre), 0 0 8px var(--encre); }
+.titre-presente::before { content: none; }
+.titre-presente::after { display: block; content: ''; width: 46px; height: 4px; margin: 6px 0 0; background: var(--rouge-affiche); transform: skewX(-30deg); }
+.eclat { position: absolute; right: max(8px, env(safe-area-inset-right)); top: calc(var(--pli) - 122px); display: grid; place-content: center; justify-items: center; width: 96px; height: 96px; padding-top: 2px; color: #fff; background: var(--action); clip-path: var(--eclat); transform: rotate(10deg); text-transform: uppercase; }
+.eclat b { font: 400 22px/0.9 var(--titre); letter-spacing: 1px; }
+.eclat span { font: 400 14px/1 var(--titre); letter-spacing: 1px; }
+.eclat span:last-child { font: 800 7px/1.5 var(--corps); letter-spacing: 1.2px; }
+/* L'accroche : le bandeau oblique qui barre l'affiche, sur le pli. */
+.accroche { position: absolute; left: -20%; width: 140%; top: var(--pli); margin: 0; padding: 9px calc(20% + 18px) 7px; transform: rotate(var(--pente)); transform-origin: 50% 0; font: 400 clamp(15px, 4.3vw, 20px)/1.15 var(--titre); letter-spacing: 1.4px; text-transform: uppercase; text-wrap: balance; color: #fff; background: var(--action); box-shadow: 0 6px 0 var(--encre), 0 -5px 0 var(--turquoise); }
+.titre-haut { position: absolute; left: 0; right: 0; bottom: calc(25% + 44px); padding: 0 max(18px, env(safe-area-inset-right)) 0 max(18px, env(safe-area-inset-left)); transform: rotate(var(--pente)); transform-origin: 0 100%; }
+.logo { position: relative; isolation: isolate; display: inline-block; margin: 0; font: var(--logo)/0.82 var(--titre); letter-spacing: 3px; white-space: nowrap; color: var(--encre); }
+.logo-rage { color: var(--rouge-affiche); }
+/* La plaque turquoise, mal repérée : elle saute de temps en temps, comme sur une presse fatiguée. */
+.logo::before { content: attr(data-texte); content: attr(data-texte) / ''; position: absolute; z-index: -1; left: 0; top: 0; color: var(--turquoise); transform: translate(5px, 5px); animation: reperage 5.2s steps(1, end) infinite; }
+@keyframes reperage { 0%, 82% { transform: translate(5px, 5px); } 84% { transform: translate(12px, 2px); } 87% { transform: translate(-4px, 8px); } 90% { transform: translate(9px, 10px); } 93%, 100% { transform: translate(5px, 5px); } }
+@keyframes reperage-bandeau { 0%, 82% { transform: skewX(-12deg) translate(6px, 6px); } 84% { transform: skewX(-12deg) translate(13px, 3px); } 87% { transform: skewX(-12deg) translate(-3px, 9px); } 90% { transform: skewX(-12deg) translate(10px, 11px); } 93%, 100% { transform: skewX(-12deg) translate(6px, 6px); } }
+.titre-action { position: absolute; left: 0; right: 0; top: 75%; transform: translateY(-50%); display: flex; justify-content: center; padding: 0 max(20px, env(safe-area-inset-right)) 0 max(20px, env(safe-area-inset-left)); }
+.b-principal { --plaque: var(--encre); width: min(340px, 100%); min-height: 62px; font-size: 36px; letter-spacing: 3px; animation: rebond 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+.b-principal::before { animation: reperage-bandeau 5.2s steps(1, end) infinite; }
+.b-principal:focus-visible::after { box-shadow: 0 0 0 3px var(--papier), 0 0 0 6px var(--encre); }
+
+/* Le générique : bande d'encre au bas de l'affiche, liens en capitales serrées sous leur petit mot. */
+.titre-bas { position: absolute; left: 0; right: 0; top: calc(75% + 50px); bottom: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px max(10px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(10px, env(safe-area-inset-left)); color: var(--papier); background: var(--encre); clip-path: polygon(0 12px, 100% 0, 100% 100%, 0 100%); }
+.titre-liens { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 2px; }
+.b-lien { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 48px; min-height: 46px; padding: 2px 9px 0; font-size: 24px; letter-spacing: 1.5px; color: var(--papier); }
+.b-lien::before { content: attr(data-pre); position: static; z-index: auto; transform: none; background: none; font: 600 8.5px/1.3 var(--corps); letter-spacing: 1.6px; white-space: nowrap; color: var(--gris); }
+.b-lien::after { inset: auto 9px 3px; height: 3px; background: var(--rouge-affiche); transform: skewX(-30deg) scaleX(0); transform-origin: 0 50%; }
+.b-lien:hover::before, .b-lien:focus-visible::before { transform: none; }
+.b-lien:hover::after, .b-lien:focus-visible::after { box-shadow: none; transform: skewX(-30deg) scaleX(1); }
+.b-lien:focus-visible { outline: 2px solid var(--turquoise); outline-offset: -2px; }
+.b-lien:active { transform: none; }
+.b-lien:disabled { opacity: 1; color: #8d939e; }
+.generique { display: none; margin: 0; max-width: 620px; text-align: center; font: 400 15px/1.25 var(--titre); letter-spacing: 1.2px; text-transform: uppercase; color: var(--gris); transform: scaleY(1.25); }
+.generique span { display: inline-block; margin: 0 5px; white-space: nowrap; }
+.generique small { margin-right: 4px; font: 600 7.5px/1 var(--corps); letter-spacing: 1px; vertical-align: 0.4em; }
+.generique b { font-weight: 400; }
+@media (min-height: 760px) { .generique { display: block; margin-top: 8px; max-height: 3em; overflow: hidden; } }
+
+/* Affiche à l'horizontale (téléphone couché, ordinateur) : l'illustration à gauche, le papier à droite, coupé en biais. */
+@media (min-aspect-ratio: 1/1) {
+  /* Le titre tient toujours dans la colonne de papier : borné par la hauteur et par la largeur. */
+  .titre { --logo: clamp(56px, min(21vh, (50vw - 7vh - 62px) / 3.05), 150px); --pente: -4deg; --col: calc(50% + 7vh + 30px); }
+  .titre-fond { inset: 0 40% 0 0; height: auto; background-position: 30% 20%; }
+  .titre-papier { left: 50%; width: 70%; top: -10%; height: 120%; transform: skewX(-8deg); transform-origin: 50% 50%; box-shadow: -14px 0 0 var(--rouge-affiche), -20px 0 0 var(--encre), -27px 0 0 var(--turquoise); }
+  .titre-papier::after { height: 100%; -webkit-mask-image: linear-gradient(160deg, #000 0%, transparent 30%); mask-image: linear-gradient(160deg, #000 0%, transparent 30%); }
+  .titre-trame { left: calc(50% - 99px); width: 72px; top: -10%; height: 120%; transform: skewX(-8deg); transform-origin: 50% 50%; -webkit-mask: none; mask: none; background: none; color: var(--encre); }
+  .titre-trame::after { content: ''; position: absolute; left: 50%; top: 50%; width: 130vh; height: 72px; margin: -36px 0 0 -65vh; background: var(--encre); transform: rotate(-90deg) scaleY(-1); -webkit-mask: var(--trame) repeat-x 0 0 / 12px 72px; mask: var(--trame) repeat-x 0 0 / 12px 72px; }
+  .eclat { right: auto; left: max(14px, env(safe-area-inset-left)); top: auto; bottom: calc(25% - 26px); transform: rotate(-10deg); }
+  .accroche { left: var(--col); right: max(8px, env(safe-area-inset-right)); width: auto; top: auto; bottom: calc(25% + 40px + var(--logo) * 0.86 + 12px); padding: 8px 16px 6px; transform-origin: 0 100%; font-size: clamp(14px, 4.2vh, 22px); box-shadow: 5px 5px 0 var(--encre); }
+  .titre-haut { left: var(--col); right: 0; bottom: calc(25% + 40px); padding: 0; }
+  .titre-action { left: var(--col); padding: 0 max(18px, env(safe-area-inset-right)) 0 0; }
+  .titre-bas { top: calc(75% + 46px); padding-top: 12px; justify-content: center; }
+}
+@media (min-aspect-ratio: 1/1) and (max-height: 520px) {
+  .b-principal { min-height: 54px; font-size: 30px; }
+  .titre-haut { bottom: calc(25% + 34px); }
+  .accroche { bottom: calc(25% + 34px + var(--logo) * 0.86 + 10px); }
+  .titre-bas { top: calc(75% + 36px); padding-top: 7px; clip-path: polygon(0 8px, 100% 0, 100% 100%, 0 100%); }
+  .b-lien { min-height: 44px; padding-top: 0; }
+  .eclat { width: 80px; height: 80px; bottom: calc(25% - 22px); }
+  .eclat b { font-size: 18px; } .eclat span { font-size: 12px; } .eclat span:last-child { font-size: 6px; }
+}
+/* Grand écran : l'affiche grandit avec la salle. */
+@media (min-aspect-ratio: 1/1) and (min-height: 760px) {
+  .titre { --logo: clamp(96px, min(22vh, (50vw - 7vh - 62px) / 3.05), 280px); }
+  .accroche { bottom: calc(25% + 6vh + var(--logo) * 0.86 + 1.6vh); padding: 1vh 2.2vh 0.8vh; font-size: clamp(20px, 3vh, 38px); }
+  .titre-haut { bottom: calc(25% + 6vh); }
+  .b-principal { width: min(46vh, 100%); min-height: max(62px, 7.6vh); font-size: max(36px, 4.6vh); }
+  .titre-bas { top: calc(75% + 6.4vh); padding-top: 2.4vh; gap: 1vh; }
+  .b-lien { padding: 0.3vh 1.6vh 0; font-size: max(24px, 3.2vh); }
+  .b-lien::before { font-size: max(8.5px, 1.1vh); }
+  .generique { max-width: none; max-height: none; font-size: max(15px, 2vh); }
+  .generique small { font-size: max(7.5px, 1vh); }
+  .eclat { width: 13vh; height: 13vh; }
+  .eclat b { font-size: 3vh; } .eclat span { font-size: 1.9vh; } .eclat span:last-child { font-size: 0.95vh; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo::before, .b-principal::before { animation: none !important; }
+}

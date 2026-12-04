@@ -5,6 +5,7 @@ import type { Actor } from '../sim/types';
 import { drawFigure } from './figure';
 import { Fx } from './fx';
 import { Hud, hudText } from './hud';
+import { ENCRE, PAPIER, ROUGE, ROUGE_CLAIR, TURQUOISE, bandeau } from './neon';
 import { lookFor } from './looks';
 import { drawBreakable, drawHazard, drawPickup, drawProjectile } from './objects';
 import { poseFor } from './poses';
@@ -37,7 +38,8 @@ export class Renderer {
     this.images = images;
   }
 
-  showCard(title: string, sub: string, color = '#ffd166', dur = 150): void {
+  /** Bandeau de titre : rouge affiche par défaut, encre pour l'entrée d'un boss. */
+  showCard(title: string, sub: string, color: string = ROUGE, dur = 150): void {
     this.card = { title, sub, t: 0, dur, color };
   }
 
@@ -45,9 +47,9 @@ export class Renderer {
   feed(g: Game): void {
     this.fx.feed(g.events, g.camX);
     for (const e of g.events) {
-      if (e.type === 'boss') this.showCard(e.name.toUpperCase(), e.title, '#ff3355', 140);
+      if (e.type === 'boss') this.showCard(e.name.toUpperCase(), e.title, ENCRE, 140);
       if (e.type === 'say') this.say = { text: e.text, who: e.who, t: 0 };
-      if (e.type === 'stageClear') this.showCard('NIVEAU TERMINÉ', g.stage.name, '#ffd166', 240);
+      if (e.type === 'stageClear') this.showCard('NIVEAU TERMINÉ', g.stage.name, ROUGE, 240);
     }
     for (const a of g.actors) {
       if (a.state === 'down' && a.t === 1) this.fx.dust(a.x - g.camX, FLOOR_TOP + a.y);
@@ -185,19 +187,26 @@ export class Renderer {
     ctx.globalAlpha = a;
     ctx.font = '600 13px "Inter", "Segoe UI", sans-serif';
     const box = layoutSay(ctx.measureText(this.say.text).width, !!this.say.who, !!this.card);
-    ctx.fillStyle = 'rgba(12,8,16,0.82)';
-    ctx.fillRect(box.x, box.y, box.w, box.h);
-    if (this.say.who) hudText(ctx, this.say.who.toUpperCase(), box.x + 12, box.y + 16, 14, '#ff6b81', 'left', 2);
+    // Carton de réplique : papier d'affiche en biais, le nom sur son bandeau rouge.
+    bandeau(ctx, box.x - 4, box.y, box.w, box.h, PAPIER, ENCRE, 8);
+    if (this.say.who) {
+      const who = this.say.who.toUpperCase();
+      ctx.font = '14px "Bebas Neue", Impact, sans-serif';
+      bandeau(ctx, box.x + 6, box.y - 7, ctx.measureText(who).width + 16, 17, ROUGE, ENCRE, 5);
+      ctx.textAlign = 'left';
+      ctx.fillStyle = PAPIER;
+      ctx.fillText(who, box.x + 16, box.y + 7);
+    }
     ctx.font = '600 13px "Inter", "Segoe UI", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#f5ecff';
-    ctx.fillText(this.say.text, VIEW_W / 2, box.y + box.h - 8);
+    ctx.fillStyle = ENCRE;
+    ctx.fillText(this.say.text, VIEW_W / 2, box.y + box.h - 9);
     ctx.restore();
   }
 
   private drawCard(ctx: CanvasRenderingContext2D, g: Game, W = VIEW_W): void {
     if (g.phase === 'intro' && g.phaseT === 1) {
-      this.showCard(g.survival ? 'SURVIE' : `NIVEAU ${g.stage.id}`, g.survival ? 'Tiens le plus longtemps possible' : g.stage.name, '#ffd166', 120);
+      this.showCard(g.survival ? 'SURVIE' : `NIVEAU ${g.stage.id}`, g.survival ? 'Tiens le plus longtemps possible' : g.stage.name, ROUGE, 120);
     }
     const c = this.card;
     if (!c) return;
@@ -212,19 +221,25 @@ export class Renderer {
     ctx.save();
     ctx.globalAlpha = k;
     const y = CARD_Y;
-    ctx.fillStyle = 'rgba(12,8,16,0.78)';
-    ctx.beginPath();
-    ctx.moveTo(0, y - 34);
-    ctx.lineTo(W, y - 44);
-    ctx.lineTo(W, y + 24);
-    ctx.lineTo(0, y + 34);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = c.color;
-    ctx.fillRect(0, y + 30, W * inK, 2);
+    // Bandeau oblique imprimé : un filet turquoise au-dessus, la couleur, un filet d'encre en dessous.
+    const boss = c.color === ENCRE;
+    const band = (dy: number, h: number, fill: string): void => {
+      ctx.fillStyle = fill;
+      ctx.beginPath();
+      ctx.moveTo(0, y - 34 + dy);
+      ctx.lineTo(W, y - 44 + dy);
+      ctx.lineTo(W, y - 44 + dy + h);
+      ctx.lineTo(0, y - 34 + dy + h);
+      ctx.closePath();
+      ctx.fill();
+    };
+    band(-4, 8, boss ? ROUGE : TURQUOISE);
+    band(64, 8, boss ? ROUGE : ENCRE);
+    band(0, 68, c.color);
     const slide = (1 - inK) * 80;
-    hudText(ctx, c.title, W / 2 - slide, y + 6, 44, c.color, 'center', 5);
-    hudText(ctx, c.sub.toUpperCase(), W / 2 + slide, y + 24, 15, '#ffffff', 'center', 3);
+    hudText(ctx, c.title, W / 2 - slide + 3, y + 9, 44, boss ? TURQUOISE : ENCRE, 'center', 0);
+    hudText(ctx, c.title, W / 2 - slide, y + 6, 44, boss ? ROUGE_CLAIR : PAPIER, 'center', 0);
+    hudText(ctx, c.sub.toUpperCase(), W / 2 + slide, y + 24, 15, PAPIER, 'center', 3);
     ctx.restore();
   }
 }
