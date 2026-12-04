@@ -115,7 +115,7 @@ export const endingScreen = (api: Api, e: EndingData, done: (name: string) => vo
       h('div', { class: 'recit-num' }, story ? 'Épilogue' : 'Fin de la survie'),
       h('h2', {}, story ? 'La ville se rallume' : e.extra),
       story
-        ? h('p', {}, `Le masque du Baron se fend. La Marée se libère et, quartier après quartier, Néo-Wouri se rallume. Au marché, Ndem rouvre son étal ; au port, les grues se remettent à chanter. ${names} regardent l’aube monter sur la baie. La pluie, enfin, sent le matin.`)
+        ? h('p', {}, `Le masque du Baron se fend. La Marée se libère et, quartier après quartier, Néo-Wouri se rallume. Au marché, Ndem rouvre son étal ; au port, les grues se remettent à chanter. ${names} ${e.heroes.length > 1 ? 'regardent' : 'regarde'} l’aube monter sur la baie. La pluie, enfin, sent le matin.`)
         : h('p', { 'data-testid': 'pourquoi' }, `Les vagues du Syndicat ont fini par te submerger. ${e.why}`),
       h('div', { class: 'score-final' }, e.score.toLocaleString('fr-FR')),
       h('label', { class: 'opt' }, h('span', {}, 'Ton nom pour le tableau des records'), input),
@@ -123,7 +123,7 @@ export const endingScreen = (api: Api, e: EndingData, done: (name: string) => vo
         again ? btn('Revanche', () => { api.sfx('valider'); again(name()); }, 'b-main') : null,
         btn('Enregistrer', () => { api.sfx('valider'); done(name()); }, again ? '' : 'b-main'),
       ),
-      story ? h('p', { class: 'credits' }, 'KEVRAGE — conçu et développé avec Claude pour Kevin. Mode Survie débloqué !') : null,
+      story ? h('p', { class: 'credits' }, 'KEVRAGE — conçu et développé avec Claude pour Kevin. Mode Survie débloqué !') : null,
     ),
   );
   return focusFirst(el);
