@@ -3,6 +3,7 @@ import '@fontsource/inter/400.css';
 import '@fontsource/inter/600.css';
 import '@fontsource/inter/800.css';
 import './ui/style.css';
+import './ui/affiche.css';
 import { Audio } from './audio/audio';
 import { Bot } from './bot/bot';
 import { Input } from './input/input';
@@ -22,6 +23,7 @@ import { guideCompleted, guideStep } from './core/guide';
 import { defeatLine, survivalLine } from './core/praise';
 import { BOSSES } from './sim/enemies';
 import { initNatif, isNative } from './native/natif';
+import { installerAffiche } from './ui/affiche';
 
 type State = 'menu' | 'play' | 'pause' | 'results' | 'over' | 'ending';
 const BONUS = { S: 20000, A: 10000, B: 5000, C: 1000 } as const;
@@ -96,6 +98,7 @@ class App implements Api {
     });
     window.addEventListener('keydown', unlock);
     window.addEventListener('keydown', (e) => this.menuKeys(e));
+    installerAffiche(document.documentElement);
     this.resize();
     this.applyOptions();
     this.title();

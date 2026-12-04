@@ -8,6 +8,7 @@ import { lookFor } from '../render/looks';
 import { ATTACKS, GUARD } from '../render/poses';
 import { h, fmtTime } from './dom';
 import { PORTRAITS, portraitStyle } from './portraits';
+import { VERBE, eclat, feuille, generique, logo, mention } from './affiche';
 
 export interface Api {
   save: SaveStore;
@@ -42,8 +43,10 @@ export const heroCanvas = (id: HeroId, pal: number, size: number, pose = GUARD):
 };
 
 /**
- * Accueil à un seul gros bouton, sous le pouce (centré à 75 % de la hauteur) : « Jouer » lance le
- * niveau 1 tout de suite, « Continuer » reprend la partie. Modes, records et réglages restent discrets.
+ * Accueil : une affiche de film imprimée. L'illustration, un bandeau oblique pour l'accroche, le titre
+ * sur le papier, un seul gros bandeau d'action sous le pouce (centré à 75 % de la hauteur : « Cogner »
+ * lance le niveau 1 tout de suite, « Continuer » reprend la partie) et, en bas, le générique : modes,
+ * records et réglages en petites capitales serrées.
  */
 export const titleScreen = (api: Api): HTMLElement => {
   const s = api.save.data;
@@ -51,24 +54,32 @@ export const titleScreen = (api: Api): HTMLElement => {
   const survieOk = Object.values(s.progress.cleared).some(Boolean) || s.progress.unlocked >= 4;
   const main = run
     ? btn(`Continuer — niveau ${run.stage}`, () => { api.sfx('valider'); api.continueRun(); }, 'b-main b-principal')
-    : btn('Jouer', () => { api.sfx('valider'); api.quickStart(); }, 'b-main b-principal');
+    : btn(VERBE, () => { api.sfx('valider'); api.quickStart(); }, 'b-main b-principal');
   main.dataset.testid = 'principal';
-  const link = (label: string, go: () => void, disabled = false, sound = 'menu'): HTMLButtonElement =>
-    btn(label, () => { api.sfx(sound); go(); }, 'b-lien', disabled);
+  // Le petit mot de liaison du générique est posé en CSS (data-pre) : le libellé du bouton reste le nom seul.
+  const link = (pre: string, label: string, go: () => void, disabled = false, sound = 'menu'): HTMLButtonElement => {
+    const b = btn(label, () => { api.sfx(sound); go(); }, 'b-lien', disabled);
+    b.dataset.pre = pre;
+    return b;
+  };
   return h('section', { id: 'titre', class: 'ecran titre' },
     h('div', { class: 'titre-fond', style: `background-image:url(${api.artUrl('titre')})` }),
-    h('div', { class: 'titre-voile' }),
-    h('div', { class: 'titre-haut' },
-      h('h1', { class: 'logo' }, h('span', { class: 'logo-kev' }, 'KEV'), h('span', { class: 'logo-rage' }, 'RAGE')),
-      h('p', { class: 'accroche' }, 'Une nuit de mousson. Une ville volée. Trois poings pour la rallumer.'),
-    ),
+    h('div', { class: 'titre-trame', 'aria-hidden': 'true' }),
+    h('div', { class: 'titre-papier', 'aria-hidden': 'true' }),
+    mention('Néo-Wouri Films présente', 'titre-presente'),
+    eclat('3 héros', '6 niveaux', 'en néonscope'),
+    h('p', { class: 'accroche' }, 'Une nuit de mousson. Une ville volée. Trois poings pour la rallumer.'),
+    h('div', { class: 'titre-haut' }, logo()),
     h('div', { class: 'titre-action' }, main),
     h('nav', { class: 'titre-bas', 'aria-label': 'Autres modes et réglages' },
-      link('Histoire', () => api.show(selectScreen(api, 'histoire')), false, 'valider'),
-      link(survieOk ? 'Survie' : 'Survie · dès le niveau 4', () => api.show(selectScreen(api, 'survie')), !survieOk, 'valider'),
-      link('Records', () => api.show(recordsScreen(api))),
-      link('Commandes', () => api.show(controlsScreen(api))),
-      link('Options', () => api.show(optionsScreen(api))),
+      h('div', { class: 'titre-liens' },
+        link('le film', 'Histoire', () => api.show(selectScreen(api, 'histoire')), false, 'valider'),
+        link(survieOk ? 'la séance sans fin' : 'dès le niveau 4', 'Survie', () => api.show(selectScreen(api, 'survie')), !survieOk, 'valider'),
+        link('le box-office', 'Records', () => api.show(recordsScreen(api))),
+        link('la fiche technique', 'Commandes', () => api.show(controlsScreen(api))),
+        link('la projection', 'Options', () => api.show(optionsScreen(api))),
+      ),
+      generique(),
     ),
   );
 };
@@ -115,6 +126,7 @@ export const selectScreen = (api: Api, mode: 'histoire' | 'survie'): HTMLElement
         ...opts.map((o) => h('button', { class: `seg-b ${o.v === cur ? 'on' : ''}`, 'aria-pressed': o.v === cur ? 'true' : 'false', onclick: () => { api.sfx('menu'); set(o.v); render(); } }, o.t)));
     const unlocked = s.progress.unlocked;
     root.append(...(<(HTMLElement | null)[]>[
+      mention(mode === 'histoire' ? 'Le casting' : 'Séance sans fin'),
       h('h2', {}, mode === 'histoire' ? 'Choisis ton combattant' : 'Survie : choisis ton combattant'),
       cards,
       h('div', { class: 'reglages' },
@@ -147,7 +159,7 @@ export const storyScreen = (api: Api, stageId: number, onGo: () => void): HTMLEl
   const go = btn('En route', () => { api.sfx('valider'); onGo(); }, 'b-main');
   const el = h('section', { class: 'ecran recit' },
     h('div', { class: 'recit-fond', style: `background-image:url(${api.artUrl(st.key)})` }),
-    h('div', { class: 'recit-boite' },
+    h('div', { class: 'recit-boite feuille' },
       h('div', { class: 'recit-num' }, `Niveau ${st.id} — ${st.place}`),
       h('h2', {}, st.name),
       h('p', {}, st.intro),
@@ -167,7 +179,8 @@ export const recordsScreen = (api: Api): HTMLElement => {
     const r = s.progress.stages[st.id];
     return h('div', { class: `rang ${r ? 'r-' + r.grade : ''}` }, h('b', {}, r?.grade ?? '–'), h('span', {}, st.name), h('small', {}, r ? `${r.score.toLocaleString('fr-FR')} · ${fmtTime(r.time)}` : 'pas encore terminé'));
   });
-  return h('section', { class: 'ecran records' },
+  return h('section', { class: 'ecran records' }, feuille('',
+    mention('Box-office'),
     h('h2', {}, 'Records'),
     h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, '#'), h('th', {}, 'Nom'), h('th', {}, 'Héros'), h('th', {}, 'Mode'), h('th', {}, 'Score'))), h('tbody', {}, ...rows)),
     h('h3', {}, 'Meilleurs rangs'),
@@ -175,11 +188,12 @@ export const recordsScreen = (api: Api): HTMLElement => {
     h('p', { class: 'stats' },
       `${s.stats.kos} adversaires mis K.O. · meilleur enchaînement ${s.stats.maxCombo} · temps de jeu ${fmtTime(s.stats.playTime)} · survie : vague ${s.progress.survivalWave}`),
     h('div', { class: 'actions' }, back(api)),
-  );
+  ));
 };
 
 export const controlsScreen = (api: Api, onBack?: () => void): HTMLElement =>
-  h('section', { class: 'ecran commandes' },
+  h('section', { class: 'ecran commandes' }, feuille('',
+    mention('Fiche technique'),
     h('h2', {}, 'Commandes'),
     h('div', { class: 'cols' },
       h('div', {}, h('h3', {}, 'Clavier'), h('ul', {},
@@ -203,7 +217,7 @@ export const controlsScreen = (api: Api, onBack?: () => void): HTMLElement =>
       )),
     ),
     h('div', { class: 'actions' }, back(api, onBack)),
-  );
+  ));
 
 export const optionsScreen = (api: Api, onBack?: () => void): HTMLElement => {
   const o = api.save.data.options;
@@ -234,7 +248,8 @@ export const optionsScreen = (api: Api, onBack?: () => void): HTMLElement => {
     api.save.save();
     api.title();
   }, 'b-danger');
-  return h('section', { class: 'ecran options' },
+  return h('section', { class: 'ecran options' }, feuille('',
+    mention('Réglages de projection'),
     h('h2', {}, 'Options'),
     slider('Musique', () => o.music, (v) => { o.music = v; }),
     slider('Bruitages', () => o.sfx, (v) => { o.sfx = v; }),
@@ -242,5 +257,5 @@ export const optionsScreen = (api: Api, onBack?: () => void): HTMLElement => {
     toggle('Effets réduits (vieux téléphones)', () => o.lowFx, (v) => { o.lowFx = v; }),
     h('div', { class: 'opt' }, h('span', {}, 'Commandes tactiles'), touchBtn),
     h('div', { class: 'actions' }, back(api, onBack), reset),
-  );
+  ));
 };
