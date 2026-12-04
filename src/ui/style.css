@@ -166,11 +166,12 @@ td.num { text-align: right; font: 18px var(--titre); letter-spacing: 1px; }
 .t-knob { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; border-radius: 50%; transform: translate(-50%, -50%); background: radial-gradient(circle at 35% 30%, #fff, #c9b6ff 40%, #6a4c93); box-shadow: 0 0 16px rgba(201, 182, 255, 0.5); }
 .t-pad { position: absolute; right: max(10px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); width: 210px; height: 190px; pointer-events: none; }
 .t-btn { position: absolute; display: grid; place-items: center; border-radius: 50%; pointer-events: auto; touch-action: none; font: 18px var(--titre); letter-spacing: 1px; color: #fff; border: 2px solid rgba(255, 255, 255, 0.35); text-shadow: -1px -1px 0 #120c14, 1px -1px 0 #120c14, -1px 1px 0 #120c14, 1px 1px 0 #120c14, 0 2px 3px #000; transition: transform 0.06s, filter 0.2s; }
-.t-btn.on { transform: scale(0.9); filter: brightness(1.4); }
-.t-attack { right: 0; bottom: 38px; width: 92px; height: 92px; background: radial-gradient(circle at 35% 30%, rgba(255, 90, 120, 0.85), rgba(160, 20, 50, 0.7)); font-size: 21px; }
-.t-jump { right: 100px; bottom: 0; width: 70px; height: 70px; background: radial-gradient(circle at 35% 30%, rgba(80, 230, 240, 0.8), rgba(10, 110, 130, 0.7)); }
-.t-special { right: 104px; bottom: 82px; width: 66px; height: 66px; background: radial-gradient(circle at 35% 30%, rgba(255, 210, 110, 0.85), rgba(150, 100, 10, 0.7)); }
-.t-rage { right: 18px; bottom: 138px; width: 58px; height: 58px; background: rgba(60, 20, 30, 0.6); opacity: 0.55; }
+/* Boutons de verre : anneau coloré et fond léger, pour voir le combat au travers ; pleins sous le doigt. */
+.t-btn.on { transform: scale(0.9); filter: brightness(1.4); background-color: var(--plein); }
+.t-attack { --plein: rgba(230, 40, 80, 0.75); right: 0; bottom: 38px; width: 92px; height: 92px; background: radial-gradient(circle at 35% 30%, rgba(255, 90, 120, 0.42), rgba(160, 20, 50, 0.22)); border: 3px solid rgba(255, 110, 140, 0.9); box-shadow: 0 0 14px rgba(255, 61, 110, 0.45), inset 0 0 12px rgba(255, 61, 110, 0.35); font-size: 21px; }
+.t-jump { --plein: rgba(20, 170, 190, 0.75); right: 100px; bottom: 0; width: 70px; height: 70px; background: radial-gradient(circle at 35% 30%, rgba(80, 230, 240, 0.38), rgba(10, 110, 130, 0.2)); border: 3px solid rgba(110, 240, 250, 0.9); box-shadow: 0 0 12px rgba(45, 226, 230, 0.4), inset 0 0 10px rgba(45, 226, 230, 0.3); }
+.t-special { --plein: rgba(220, 160, 30, 0.75); right: 104px; bottom: 82px; width: 66px; height: 66px; background: radial-gradient(circle at 35% 30%, rgba(255, 210, 110, 0.4), rgba(150, 100, 10, 0.2)); border: 3px solid rgba(255, 215, 120, 0.9); box-shadow: 0 0 12px rgba(255, 209, 102, 0.4), inset 0 0 10px rgba(255, 209, 102, 0.3); }
+.t-rage { --plein: rgba(255, 51, 85, 0.8); right: 18px; bottom: 138px; width: 58px; height: 58px; background: rgba(60, 20, 30, 0.3); opacity: 0.55; }
 .t-rage.pret { opacity: 1; background: radial-gradient(circle, #ff3355, #7a0016); animation: rage 0.6s ease-in-out infinite alternate; }
 @keyframes rage { to { box-shadow: 0 0 26px #ff3355; transform: scale(1.08); } }
 .t-pause { position: absolute; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); pointer-events: auto; width: 48px; height: 44px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.3); background: rgba(0, 0, 0, 0.4); color: #fff; font: 18px var(--titre); margin-top: 14px; }

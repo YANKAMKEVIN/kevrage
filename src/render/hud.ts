@@ -88,25 +88,26 @@ const bar = (ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: 
 export class Hud {
   private trail = new Map<number, number>();
 
-  draw(ctx: CanvasRenderingContext2D, g: Game, time: number): void {
-    g.heroes.forEach((h, i) => this.panel(ctx, h, i === 0 ? 10 : VIEW_W - 220, i, time));
+  draw(ctx: CanvasRenderingContext2D, g: Game, time: number, largeur = VIEW_W): void {
+    const W = largeur;
+    g.heroes.forEach((h, i) => this.panel(ctx, h, i === 0 ? 10 : W - 220, i, time));
     const boss = g.boss;
-    if (boss && boss.state !== 'dead' && (g.phase === 'boss' || g.survival)) this.bossBar(ctx, boss);
+    if (boss && boss.state !== 'dead' && (g.phase === 'boss' || g.survival)) this.bossBar(ctx, boss, W);
     if (!g.survival && g.lockAt < 0 && g.phase === 'play' && g.time % 60 < 40 && g.zoneIdx > 0 && g.camX < g.stage.length - 20) {
-      text(ctx, 'GO !', VIEW_W - 70, 170, 34, '#ffd166', 'center', 4);
+      text(ctx, 'GO !', W - 70, 170, 34, '#ffd166', 'center', 4);
       ctx.fillStyle = '#ffd166';
       ctx.strokeStyle = INK;
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(VIEW_W - 44, 160);
-      ctx.lineTo(VIEW_W - 24, 172);
-      ctx.lineTo(VIEW_W - 44, 184);
+      ctx.moveTo(W - 44, 160);
+      ctx.lineTo(W - 24, 172);
+      ctx.lineTo(W - 44, 184);
       ctx.closePath();
       ctx.stroke();
       ctx.fill();
     }
-    if (g.survival) text(ctx, `VAGUE ${g.survivalWave}`, VIEW_W / 2, 26, 22, '#ffffff', 'center');
-    else this.progress(ctx, g);
+    if (g.survival) text(ctx, `VAGUE ${g.survivalWave}`, W / 2, 26, 22, '#ffffff', 'center');
+    else this.progress(ctx, g, W);
   }
 
   private panel(ctx: CanvasRenderingContext2D, h: Actor, x: number, idx: number, time: number): void {
@@ -146,9 +147,9 @@ export class Hud {
     if (h.lives <= 0) text(ctx, 'K.O.', x + 110, 120, 22, '#ff4d6d', 'center');
   }
 
-  private bossBar(ctx: CanvasRenderingContext2D, b: Actor): void {
+  private bossBar(ctx: CanvasRenderingContext2D, b: Actor, W: number): void {
     const w = 360;
-    const x = (VIEW_W - w) / 2;
+    const x = (W - w) / 2;
     const y = VIEW_H - 26;
     portrait(ctx, 'enemy', b.kind, b.pal, x - 22, y + 2, 18, '#ff3355');
     text(ctx, b.name.toUpperCase(), x + 6, y - 6, 16, '#ff6b81');
@@ -159,9 +160,9 @@ export class Hud {
     bar(ctx, x, y, w, 10, ratio, tr, b.phase > 0 ? '#ff3355' : '#e63946');
   }
 
-  private progress(ctx: CanvasRenderingContext2D, g: Game): void {
+  private progress(ctx: CanvasRenderingContext2D, g: Game, W: number): void {
     const w = 120;
-    const x = VIEW_W / 2 - w / 2;
+    const x = W / 2 - w / 2;
     const y = 14;
     ctx.fillStyle = 'rgba(18,12,20,0.7)';
     ctx.fillRect(x - 2, y - 2, w + 4, 6);

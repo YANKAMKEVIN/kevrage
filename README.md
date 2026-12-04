@@ -32,6 +32,13 @@ Astuces : double appui vers l'avant pour courir ; marcher contre un ennemi le sa
 - **Fin de niveau** : un titre de victoire qui change, une phrase qui nomme l'exploit, les chiffres qui arrivent en file, puis ce qui est débloqué et le conseil pour le rang suivant. Le bouton « Niveau suivant » est là tout de suite.
 - **K.O.** : une phrase dit pourquoi (plus de vies, face à quel boss, combien d'adversaires debout) et « Continuer » relance en un toucher. Fin de survie : « Revanche » relance une survie.
 
+## Plein écran sur téléphone (1.3)
+
+- Sur un téléphone 19,5:9 en paysage, le jeu prend toute la largeur : plus de bandes vides sur les côtés. Le décor peint, la pluie, le HUD, la bulle de réplique et les bandeaux (niveau, boss) s'étendent à l'écran entier, et l'on voit les ennemis arriver dans la bande élargie.
+- La simulation garde sa fenêtre de 640 × 360 : règles, bot et sauvegardes ne changent pas. Sur écran 16:9 (bureau), rien ne bouge.
+- Boutons tactiles « de verre » : anneau coloré et fond léger, pour voir le combat au travers ; ils se remplissent sous le doigt.
+- Cadrage pur dans `src/render/cadre.ts`, testé dans `tests/cadre.test.ts` ; l'e2e vérifie que le jeu remplit l'écran du téléphone.
+
 ## Contenu
 
 - **3 héros** au style marqué : Ayo la Tornade (rapide, jambes), Bassek le Mur (lourd, super-armure, projections), Lina le Fil (bâton, grande portée).

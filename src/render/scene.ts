@@ -1,5 +1,6 @@
 import { DEPTH, FLOOR_TOP, VIEW_H, VIEW_W } from '../sim/constants';
 import type { StageDef } from '../sim/stages';
+import { ECRAN } from './cadre';
 
 type Look = StageDef['look'];
 
@@ -22,7 +23,7 @@ const skyline = (ctx: CanvasRenderingContext2D, camX: number, par: number, base:
   const off = camX * par;
   const wB = 46;
   const first = Math.floor(off / wB) - 1;
-  for (let i = first; i < first + VIEW_W / wB + 3; i++) {
+  for (let i = first + Math.floor(ECRAN.x0 / wB) - 1; i < first + (ECRAN.x0 + ECRAN.w) / wB + 3; i++) {
     const h = hMin + hash(i + seed) * (hMax - hMin);
     const w = wB * (0.7 + hash(i * 3 + seed) * 0.5);
     const x = i * wB - off;
@@ -45,7 +46,7 @@ export const drawSky = (ctx: CanvasRenderingContext2D, key: string, look: Look, 
   g.addColorStop(0.6, b);
   g.addColorStop(1, c);
   ctx.fillStyle = g;
-  ctx.fillRect(0, 0, VIEW_W, FLOOR_TOP + 4);
+  ctx.fillRect(ECRAN.x0, 0, ECRAN.w, FLOOR_TOP + 4);
   // Lune voilée.
   ctx.fillStyle = 'rgba(255,240,220,0.08)';
   ctx.beginPath();
@@ -54,7 +55,7 @@ export const drawSky = (ctx: CanvasRenderingContext2D, key: string, look: Look, 
   skyline(ctx, camX, 0.12, FLOOR_TOP - 40, 40, 120, '#0c0d1c', 'rgba(255,200,120,0.35)', 3);
   skyline(ctx, camX, 0.3, FLOOR_TOP - 6, 30, 100, '#151327', 'rgba(255,220,150,0.5)', 9);
   // Enseignes au néon.
-  for (let i = Math.floor(camX * 0.3 / 140) - 1; i < Math.floor(camX * 0.3 / 140) + 7; i++) {
+  for (let i = Math.floor(camX * 0.3 / 140) - 2; i < Math.floor(camX * 0.3 / 140) + 9; i++) {
     if (hash(i * 7) < 0.45) continue;
     const x = i * 140 - camX * 0.3 + 30;
     const y = FLOOR_TOP - 70 - hash(i * 11) * 60;
@@ -90,9 +91,9 @@ export const drawSky = (ctx: CanvasRenderingContext2D, key: string, look: Look, 
 export const drawPainted = (ctx: CanvasRenderingContext2D, img: HTMLImageElement, camX: number, length: number): void => {
   const h = VIEW_H * 1.02;
   const w = (img.naturalWidth / img.naturalHeight) * h;
-  const range = Math.max(0, w - VIEW_W);
+  const range = Math.max(0, w - ECRAN.w);
   const t = length > 0 ? Math.min(1, camX / length) : 0.5;
-  ctx.drawImage(img, -range * t, -VIEW_H * 0.02, w, h);
+  ctx.drawImage(img, ECRAN.x0 - range * t, -VIEW_H * 0.02, w, h);
 };
 
 export const drawFloor = (ctx: CanvasRenderingContext2D, key: string, look: Look, camX: number, time: number, painted: boolean): void => {
@@ -102,30 +103,30 @@ export const drawFloor = (ctx: CanvasRenderingContext2D, key: string, look: Look
   g.addColorStop(0.25, painted ? 'rgba(10,8,16,0.55)' : look.sol2);
   g.addColorStop(1, painted ? 'rgba(6,5,10,0.82)' : '#0b0a10');
   ctx.fillStyle = g;
-  ctx.fillRect(0, top, VIEW_W, VIEW_H - top);
+  ctx.fillRect(ECRAN.x0, top, ECRAN.w, VIEW_H - top);
   // Lignes de dallage en perspective.
   ctx.strokeStyle = 'rgba(255,255,255,0.05)';
   ctx.lineWidth = 1;
   const step = 80;
-  for (let i = Math.floor(camX / step) - 2; i < Math.floor(camX / step) + 12; i++) {
+  for (let i = Math.floor(camX / step) - 4; i < Math.floor(camX / step) + 14; i++) {
     const x = i * step - camX;
     ctx.beginPath();
     ctx.moveTo(x, FLOOR_TOP);
-    ctx.lineTo(x + (x - VIEW_W / 2) * 0.35, VIEW_H);
+    ctx.lineTo(x + (x - (ECRAN.x0 + ECRAN.w / 2)) * 0.35, VIEW_H);
     ctx.stroke();
   }
   for (const yy of [0.18, 0.42, 0.72]) {
     const y = FLOOR_TOP + DEPTH * yy + 4;
     ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(VIEW_W, y);
+    ctx.moveTo(ECRAN.x0, y);
+    ctx.lineTo(ECRAN.x0 + ECRAN.w, y);
     ctx.stroke();
   }
   // Reflets mouillés des néons.
   if (look.pluie || key === 'club' || key === 'metro') {
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    for (let i = Math.floor(camX / 220) - 1; i < Math.floor(camX / 220) + 5; i++) {
+    for (let i = Math.floor(camX / 220) - 2; i < Math.floor(camX / 220) + 6; i++) {
       const x = i * 220 - camX + 60 + hash(i) * 80;
       const col = hash(i * 3) > 0.5 ? look.neon : look.neon2;
       const rg = ctx.createLinearGradient(0, FLOOR_TOP, 0, FLOOR_TOP + 90);
@@ -156,7 +157,7 @@ export const drawFloor = (ctx: CanvasRenderingContext2D, key: string, look: Look
 export const drawBackProps = (ctx: CanvasRenderingContext2D, key: string, look: Look, camX: number, time: number): void => {
   const y0 = FLOOR_TOP - 2;
   const every = key === 'metro' ? 150 : 300;
-  for (let i = Math.floor(camX / every) - 1; i < Math.floor(camX / every) + 4; i++) {
+  for (let i = Math.floor(camX / every) - 2; i < Math.floor(camX / every) + 5; i++) {
     const x = i * every - camX + 40;
     if (key === 'metro') {
       // Barres de maintien jaunes.
@@ -207,10 +208,10 @@ export const drawBackProps = (ctx: CanvasRenderingContext2D, key: string, look: 
     ctx.strokeStyle = 'rgba(20,24,30,0.9)';
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(0, y0 - 26);
-    ctx.lineTo(VIEW_W, y0 - 26);
+    ctx.moveTo(ECRAN.x0, y0 - 26);
+    ctx.lineTo(ECRAN.x0 + ECRAN.w, y0 - 26);
     ctx.stroke();
-    for (let i = Math.floor(camX / 40); i < Math.floor(camX / 40) + 18; i++) {
+    for (let i = Math.floor(camX / 40) - 4; i < Math.floor(camX / 40) + 22; i++) {
       const x = i * 40 - camX;
       ctx.beginPath();
       ctx.moveTo(x, y0 - 26);
@@ -227,7 +228,7 @@ export interface RainDrop {
 }
 
 export const makeRain = (n: number): RainDrop[] =>
-  Array.from({ length: n }, (_, i) => ({ x: hash(i) * VIEW_W, y: hash(i * 7) * VIEW_H, v: 7 + hash(i * 3) * 6 }));
+  Array.from({ length: n }, (_, i) => ({ x: (hash(i) - 0.15) * VIEW_W * 1.4, y: hash(i * 7) * VIEW_H, v: 7 + hash(i * 3) * 6 }));
 
 export const drawRain = (ctx: CanvasRenderingContext2D, drops: RainDrop[], camDelta: number): void => {
   ctx.strokeStyle = 'rgba(180,210,255,0.28)';
@@ -238,9 +239,9 @@ export const drawRain = (ctx: CanvasRenderingContext2D, drops: RainDrop[], camDe
     d.x -= 1.6 + camDelta;
     if (d.y > VIEW_H) {
       d.y = -10;
-      d.x = Math.random() * (VIEW_W + 60);
+      d.x = ECRAN.x0 + Math.random() * (ECRAN.w + 60);
     }
-    if (d.x < -10) d.x += VIEW_W + 20;
+    if (d.x < ECRAN.x0 - 10) d.x += ECRAN.w + 20;
     ctx.moveTo(d.x, d.y);
     ctx.lineTo(d.x - 2, d.y - 9);
   }
@@ -249,14 +250,15 @@ export const drawRain = (ctx: CanvasRenderingContext2D, drops: RainDrop[], camDe
 
 export const drawGrade = (ctx: CanvasRenderingContext2D, look: Look, flash: number): void => {
   ctx.fillStyle = look.brume;
-  ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-  const v = ctx.createRadialGradient(VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.35, VIEW_W / 2, VIEW_H / 2, VIEW_W * 0.62);
+  const { x0, w } = ECRAN;
+  ctx.fillRect(x0, 0, w, VIEW_H);
+  const v = ctx.createRadialGradient(x0 + w / 2, VIEW_H / 2, VIEW_H * 0.35, x0 + w / 2, VIEW_H / 2, w * 0.62);
   v.addColorStop(0, 'rgba(0,0,0,0)');
   v.addColorStop(1, 'rgba(0,0,0,0.55)');
   ctx.fillStyle = v;
-  ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  ctx.fillRect(x0, 0, w, VIEW_H);
   if (flash > 0) {
     ctx.fillStyle = `rgba(220,240,255,${Math.min(0.7, flash / 10)})`;
-    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    ctx.fillRect(x0, 0, w, VIEW_H);
   }
 };

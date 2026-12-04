@@ -1,4 +1,5 @@
 import { FLOOR_TOP, VIEW_H, VIEW_W } from '../sim/constants';
+import { ECRAN } from './cadre';
 import type { Game } from '../sim/game';
 import type { Actor } from '../sim/types';
 import { drawFigure } from './figure';
@@ -91,7 +92,7 @@ export class Renderer {
     for (const p of g.pickups) list.push({ y: p.y - 0.5, draw: () => drawPickup(ctx, p, p.x - cam, FLOOR_TOP + p.y, time) });
     for (const a of g.actors) {
       if ((a.state === 'dead' && a.team !== 'hero') || a.respawn > 0 || (a.team === 'hero' && a.state === 'dead')) continue;
-      if (a.x - cam < -80 || a.x - cam > VIEW_W + 80) continue;
+      if (a.x - cam < ECRAN.x0 - 80 || a.x - cam > ECRAN.x0 + ECRAN.w + 80) continue;
       list.push({ y: a.y + (a.state === 'grabbed' ? 0.2 : 0), draw: () => this.drawActor(ctx, a, cam, time, look.neon2, g) });
     }
     list.sort((p, q) => p.y - q.y);
@@ -110,13 +111,24 @@ export class Renderer {
     drawGrade(ctx, look, Math.max(this.fx.flash, this.lightning));
     if (this.fx.rageT > 0) {
       ctx.fillStyle = `rgba(255,51,85,${(this.fx.rageT / 30) * 0.35})`;
-      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+      ctx.fillRect(ECRAN.x0, 0, ECRAN.w, VIEW_H);
     }
     ctx.restore();
 
-    this.hud.draw(ctx, g, time);
+    // HUD calé sur les bords de l'écran entier.
+    ctx.save();
+    ctx.translate(ECRAN.x0, 0);
+    this.hud.draw(ctx, g, time, ECRAN.w);
+    ctx.restore();
+    // Réplique et bandeau centrés sur l'écran entier.
+    ctx.save();
+    ctx.translate(ECRAN.x0 + (ECRAN.w - VIEW_W) / 2, 0);
     this.drawSay(ctx);
-    this.drawCard(ctx, g);
+    ctx.restore();
+    ctx.save();
+    ctx.translate(ECRAN.x0, 0);
+    this.drawCard(ctx, g, ECRAN.w);
+    ctx.restore();
   }
 
   private drawActor(ctx: CanvasRenderingContext2D, a: Actor, cam: number, time: number, rim: string, g: Game): void {
@@ -183,7 +195,7 @@ export class Renderer {
     ctx.restore();
   }
 
-  private drawCard(ctx: CanvasRenderingContext2D, g: Game): void {
+  private drawCard(ctx: CanvasRenderingContext2D, g: Game, W = VIEW_W): void {
     if (g.phase === 'intro' && g.phaseT === 1) {
       this.showCard(g.survival ? 'SURVIE' : `NIVEAU ${g.stage.id}`, g.survival ? 'Tiens le plus longtemps possible' : g.stage.name, '#ffd166', 120);
     }
@@ -203,16 +215,16 @@ export class Renderer {
     ctx.fillStyle = 'rgba(12,8,16,0.78)';
     ctx.beginPath();
     ctx.moveTo(0, y - 34);
-    ctx.lineTo(VIEW_W, y - 44);
-    ctx.lineTo(VIEW_W, y + 24);
+    ctx.lineTo(W, y - 44);
+    ctx.lineTo(W, y + 24);
     ctx.lineTo(0, y + 34);
     ctx.closePath();
     ctx.fill();
     ctx.fillStyle = c.color;
-    ctx.fillRect(0, y + 30, VIEW_W * inK, 2);
+    ctx.fillRect(0, y + 30, W * inK, 2);
     const slide = (1 - inK) * 80;
-    hudText(ctx, c.title, VIEW_W / 2 - slide, y + 6, 44, c.color, 'center', 5);
-    hudText(ctx, c.sub.toUpperCase(), VIEW_W / 2 + slide, y + 24, 15, '#ffffff', 'center', 3);
+    hudText(ctx, c.title, W / 2 - slide, y + 6, 44, c.color, 'center', 5);
+    hudText(ctx, c.sub.toUpperCase(), W / 2 + slide, y + 24, 15, '#ffffff', 'center', 3);
     ctx.restore();
   }
 }
