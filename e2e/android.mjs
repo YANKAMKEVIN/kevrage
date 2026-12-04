@@ -74,6 +74,23 @@ try {
   const fps = await measureFps(page);
   check(fps >= MIN_FPS, `cadence en partie : ${fps.toFixed(0)} images/s (minimum ${MIN_FPS} sur l'émulateur sans carte graphique)`);
 
+  // DIAGNOSTIC TEMPORAIRE : où passe le temps d'une image sur l'émulateur ?
+  {
+    const info = await page.evaluate(() => { const c = document.getElementById('jeu'); return { dpr: devicePixelRatio, w: innerWidth, h: innerHeight, cw: c.width, ch: c.height, ua: navigator.userAgent.match(/Chrome\/[\d.]+/)?.[0] }; });
+    console.log('DIAG info', JSON.stringify(info));
+    const P = await page.evaluate(() => new Promise((res) => { const a = window.__kevrage; const orig = a.frame; let tot = 0, n = 0; a.frame = function (...x) { const t = performance.now(); orig.apply(this, x); a.ctx.getImageData(0, 0, 1, 1); tot += performance.now() - t; n++; }; setTimeout(() => { a.frame = orig; res({ n, ms: tot / Math.max(1, n) }); }, 3000); }));
+    console.log('DIAG frame JS+flush ms/image', JSON.stringify(P));
+    const R = await page.evaluate(() => new Promise((res) => { const r = window.__kevrage.renderer; const a = window.__kevrage; const orig = r.draw; let tot = 0, n = 0; r.draw = function (...x) { const t = performance.now(); orig.apply(this, x); a.ctx.getImageData(0, 0, 1, 1); tot += performance.now() - t; n++; }; setTimeout(() => { r.draw = orig; res({ n, ms: tot / Math.max(1, n) }); }, 3000); }));
+    console.log('DIAG draw+flush ms/image', JSON.stringify(R));
+    const variant = async (nom, on, off) => { await page.evaluate(on); await sleep(800); const f = await measureFps(page); await page.evaluate(off); console.log(`DIAG fps ${nom}: ${f.toFixed(1)}`); };
+    await variant('normal', '0', '0');
+    await variant('sans dessin du canvas', 'window.__o = window.__kevrage.renderer.draw; window.__kevrage.renderer.draw = () => {}', 'window.__kevrage.renderer.draw = window.__o');
+    await variant('sans HUD ni tactile', 'document.querySelectorAll("#ui, #tactile, .coach").forEach(e => e.style.visibility = "hidden")', 'document.querySelectorAll("#ui, #tactile, .coach").forEach(e => e.style.visibility = "")');
+    await variant('canvas caché', 'document.getElementById("jeu").style.visibility = "hidden"', 'document.getElementById("jeu").style.visibility = ""');
+    await variant('canvas demi-résolution', 'window.__c = document.getElementById("jeu"); window.__cw = window.__c.width; window.__ch = window.__c.height; window.__c.width >>= 1; window.__c.height >>= 1', 'window.__c.width = window.__cw; window.__c.height = window.__ch');
+    await variant('rAF seul (boucle du jeu coupée)', 'window.__f = window.__kevrage.frame; window.__kevrage.frame = () => {}; (function l() { requestAnimationFrame(l); })()', 'window.__kevrage.frame = window.__f');
+  }
+
   // Bouton retour du téléphone : pause, puis reprise
   await back();
   if (await until(page, 'retour en partie : pause', () => window.__kevrage.state === 'pause' && !!document.querySelector('.pause'), 8000)) check(true, "retour en partie : pause (l'appli ne se ferme pas)");
