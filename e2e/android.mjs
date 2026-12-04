@@ -52,7 +52,10 @@ try {
   if (!(await until(page, 'la partie démarre', () => window.__kevrage.state === 'play' && !!window.__kevrage.game, 30000))) throw new Error('la partie n’a pas démarré');
   check(await page.evaluate(() => document.getElementById('tactile')?.classList.contains('visible')), 'joystick et boutons tactiles affichés');
 
-  // Joystick : glisser vers la droite fait avancer le héros
+  // Joystick : glisser vers la droite fait avancer le héros. Pendant l'annonce du niveau (phase
+  // « intro », 90 pas de simulation) les commandes sont bloquées par la règle du jeu ; sur l'émulateur
+  // à 3-5 images/s, elle dure 5 à 8 s réelles : on attend donc que le combat commence vraiment.
+  if (!(await until(page, 'fin de l’annonce du niveau', () => window.__kevrage.game?.phase !== 'intro', 30000))) await diag('annonce du niveau');
   const before = await state(page);
   const z = await page.evaluate(() => {
     const r = document.querySelector('.t-zone').getBoundingClientRect();
