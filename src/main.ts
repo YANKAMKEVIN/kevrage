@@ -20,6 +20,7 @@ import { controlsScreen, optionsScreen, storyScreen, titleScreen, type Api } fro
 import { TouchControls } from './ui/touch';
 import { Coach } from './ui/coach';
 import { guideCompleted, guideStep } from './core/guide';
+import { FixedStepper } from './core/stepper';
 import { defeatLine, survivalLine } from './core/praise';
 import { BOSSES } from './sim/enemies';
 import { initNatif, isNative } from './native/natif';
@@ -53,7 +54,7 @@ class App implements Api {
   heroes: HeroId[] = ['ayo'];
   difficulty: 0 | 1 | 2 = 1;
   time = 0;
-  private acc = 0;
+  private readonly stepper = new FixedStepper(4);
   private last = performance.now();
   private music = '';
   results: { stage: number; grade: string }[] = [];
@@ -275,11 +276,8 @@ class App implements Api {
     this.time++;
     const g = this.game;
     if (this.state === 'play' && g) {
-      this.acc += dt;
       let steps = 0;
-      const per = 1 / 60;
-      const want = BOT ? SPEED : Math.min(4, Math.floor(this.acc / per));
-      if (!BOT) this.acc -= want * per;
+      const want = BOT ? SPEED : this.stepper.advance(dt);
       while (steps < want && this.state === 'play') {
         this.step(g);
         steps++;

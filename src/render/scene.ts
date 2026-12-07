@@ -1,6 +1,7 @@
 import { DEPTH, FLOOR_TOP, VIEW_H, VIEW_W } from '../sim/constants';
 import type { StageDef } from '../sim/stages';
 import { ECRAN } from './cadre';
+import { Calque } from './calque';
 
 type Look = StageDef['look'];
 
@@ -87,23 +88,31 @@ export const drawSky = (ctx: CanvasRenderingContext2D, key: string, look: Look, 
   }
 };
 
+/** Décor peint, étalonnage et sol mis à l'échelle de l'écran une fois pour toutes (voir calque.ts). */
+const calqueDecor = new Calque();
+const calqueSol = new Calque();
+const calqueGrade = new Calque();
+
 /** Dessine le décor peint, en parallaxe calée sur la longueur du niveau. */
 export const drawPainted = (ctx: CanvasRenderingContext2D, img: HTMLImageElement, camX: number, length: number): void => {
   const h = VIEW_H * 1.02;
   const w = (img.naturalWidth / img.naturalHeight) * h;
   const range = Math.max(0, w - ECRAN.w);
   const t = length > 0 ? Math.min(1, camX / length) : 0.5;
-  ctx.drawImage(img, ECRAN.x0 - range * t, -VIEW_H * 0.02, w, h);
+  calqueDecor.poser(ctx, img.src, ECRAN.x0 - range * t, -VIEW_H * 0.02, w, h, (g) => g.drawImage(img, 0, 0, w, h));
 };
 
 export const drawFloor = (ctx: CanvasRenderingContext2D, key: string, look: Look, camX: number, time: number, painted: boolean): void => {
   const top = FLOOR_TOP - 8;
-  const g = ctx.createLinearGradient(0, top, 0, VIEW_H);
-  g.addColorStop(0, painted ? 'rgba(10,8,16,0.35)' : look.sol);
-  g.addColorStop(0.25, painted ? 'rgba(10,8,16,0.55)' : look.sol2);
-  g.addColorStop(1, painted ? 'rgba(6,5,10,0.82)' : '#0b0a10');
-  ctx.fillStyle = g;
-  ctx.fillRect(ECRAN.x0, top, ECRAN.w, VIEW_H - top);
+  const fh = VIEW_H - top;
+  calqueSol.poser(ctx, painted ? 'peint' : `${look.sol}|${look.sol2}`, ECRAN.x0, top, ECRAN.w, fh, (c) => {
+    const g = c.createLinearGradient(0, 0, 0, fh);
+    g.addColorStop(0, painted ? 'rgba(10,8,16,0.35)' : look.sol);
+    g.addColorStop(0.25, painted ? 'rgba(10,8,16,0.55)' : look.sol2);
+    g.addColorStop(1, painted ? 'rgba(6,5,10,0.82)' : '#0b0a10');
+    c.fillStyle = g;
+    c.fillRect(0, 0, ECRAN.w, fh);
+  });
   // Lignes de dallage en perspective.
   ctx.strokeStyle = 'rgba(255,255,255,0.05)';
   ctx.lineWidth = 1;
@@ -249,14 +258,17 @@ export const drawRain = (ctx: CanvasRenderingContext2D, drops: RainDrop[], camDe
 };
 
 export const drawGrade = (ctx: CanvasRenderingContext2D, look: Look, flash: number): void => {
-  ctx.fillStyle = look.brume;
   const { x0, w } = ECRAN;
-  ctx.fillRect(x0, 0, w, VIEW_H);
-  const v = ctx.createRadialGradient(x0 + w / 2, VIEW_H / 2, VIEW_H * 0.35, x0 + w / 2, VIEW_H / 2, w * 0.62);
-  v.addColorStop(0, 'rgba(0,0,0,0)');
-  v.addColorStop(1, 'rgba(0,0,0,0.55)');
-  ctx.fillStyle = v;
-  ctx.fillRect(x0, 0, w, VIEW_H);
+  // Voile coloré puis vignette, réunis dans un seul calque (« source-over » est associatif : même image).
+  calqueGrade.poser(ctx, look.brume, x0, 0, w, VIEW_H, (c) => {
+    c.fillStyle = look.brume;
+    c.fillRect(0, 0, w, VIEW_H);
+    const v = c.createRadialGradient(w / 2, VIEW_H / 2, VIEW_H * 0.35, w / 2, VIEW_H / 2, w * 0.62);
+    v.addColorStop(0, 'rgba(0,0,0,0)');
+    v.addColorStop(1, 'rgba(0,0,0,0.55)');
+    c.fillStyle = v;
+    c.fillRect(0, 0, w, VIEW_H);
+  });
   if (flash > 0) {
     ctx.fillStyle = `rgba(220,240,255,${Math.min(0.7, flash / 10)})`;
     ctx.fillRect(x0, 0, w, VIEW_H);
