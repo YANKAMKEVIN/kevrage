@@ -94,8 +94,11 @@ watch(bot);
 await bot.goto(`${BASE}?bot=1&vitesse=${process.env.VITESSE ?? 12}&graine=11&heros=bassek`);
 const seen = new Set();
 const t0 = Date.now();
+let zoomMax = 1;
 for (;;) {
   s = await st(bot);
+  // Caméra de combat : l'image se resserre sur la mêlée pendant les combats.
+  zoomMax = Math.max(zoomMax, await bot.evaluate(() => window.__kevrage.renderer.vue?.zoom ?? 1));
   if (s.fin) break;
   if (Date.now() - t0 > 20 * 60 * 1000) await fail('délai dépassé ' + JSON.stringify(s));
   if (s.state === 'over') await fail('le bot a perdu dans le navigateur ' + JSON.stringify(s));
@@ -112,6 +115,8 @@ for (;;) {
   await bot.waitForTimeout(150);
 }
 await shot(bot, '30_fin');
+if (zoomMax < 1.15) await fail(`la caméra de combat ne resserre jamais l'image (zoom max ${zoomMax.toFixed(2)})`);
+console.log(`✔ caméra de combat : zoom jusqu'à ×${zoomMax.toFixed(2)} pendant les combats`);
 const saved = await bot.evaluate(() => window.__kevrage.save.data.progress);
 if (saved.unlocked !== 6 || !saved.cleared.bassek) await fail('progression non sauvegardée ' + JSON.stringify(saved));
 console.log(`✔ histoire terminée par le bot en ${Math.round((Date.now() - t0) / 1000)} s réelles`);

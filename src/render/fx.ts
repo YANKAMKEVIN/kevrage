@@ -46,7 +46,11 @@ export class Fx {
           }
           this.add({ kind: 'ring', x: sx, y: sy, vx: 0, vy: 0, life: 10, max: 10, size: e.heavy ? 26 : 16, color: '#ffffff' });
           this.add({ kind: 'flare', x: sx, y: sy, vx: 0, vy: 0, life: 6, max: 6, size: e.heavy ? 34 : 22, color: col });
-          if (e.power >= 12) this.add({ kind: 'text', x: sx, y: sy - 20, vx: 0, vy: -0.8, life: 40, max: 40, size: 14, color: '#fff', text: String(e.power) });
+          // Chiffre de dégâts à chaque coup : jaune quand on frappe, rouge quand on encaisse, plus gros si ça fait mal.
+          if (e.power > 0) {
+            const c = chiffreDegats(e.power, e.team === 'hero', e.heavy);
+            this.add({ kind: 'text', x: sx + (Math.random() - 0.5) * 10, y: sy - 22, vx: (Math.random() - 0.5) * 0.6, vy: -1.1, life: 42, max: 42, size: c.taille, color: c.couleur, text: String(e.power) });
+          }
           break;
         }
         case 'shake':
@@ -169,8 +173,11 @@ export class Fx {
           ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
           ctx.restore();
           break;
-        case 'text':
-          ctx.font = `900 ${p.size}px "Bebas Neue", Impact, sans-serif`;
+        case 'text': {
+          // Le chiffre jaillit (gonfle puis se pose) les 6 premières images.
+          const age = p.max - p.life;
+          const pop = age < 6 ? 1 + 0.5 * Math.sin((age / 6) * Math.PI) : 1;
+          ctx.font = `900 ${Math.round(p.size * pop)}px "Bebas Neue", Impact, sans-serif`;
           ctx.textAlign = 'center';
           ctx.lineWidth = 3;
           ctx.strokeStyle = '#120c14';
@@ -178,10 +185,17 @@ export class Fx {
           ctx.fillStyle = p.color;
           ctx.fillText(p.text ?? '', p.x, p.y);
           break;
+        }
       }
     }
     ctx.globalAlpha = 1;
   }
+}
+
+/** Taille et couleur d'un chiffre de dégâts : jaune vif quand on frappe, rouge quand on encaisse. */
+export function chiffreDegats(power: number, encaisse: boolean, lourd: boolean): { taille: number; couleur: string } {
+  const taille = Math.round(Math.min(30, 15 + power * 0.55 + (lourd ? 4 : 0)));
+  return { taille, couleur: encaisse ? '#ff4d6d' : lourd ? '#ffd166' : '#fff3a0' };
 }
 
 const LABEL: Record<string, string> = {
