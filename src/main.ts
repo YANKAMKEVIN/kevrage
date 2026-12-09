@@ -260,6 +260,7 @@ class App implements Api {
     const c = cadrage(ww, wh, this.estTactile());
     this.cadre = c;
     regler(c);
+    this.renderer.tactile = this.estTactile();
     const { cw, ch } = c;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.canvas.style.width = `${cw}px`;

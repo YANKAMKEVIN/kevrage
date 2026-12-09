@@ -39,6 +39,14 @@ Astuces : double appui vers l'avant pour courir ; marcher contre un ennemi le sa
 - Boutons tactiles « de verre » : anneau coloré et fond léger, pour voir le combat au travers ; ils se remplissent sous le doigt.
 - Cadrage pur dans `src/render/cadre.ts`, testé dans `tests/cadre.test.ts` ; l'e2e vérifie que le jeu remplit l'écran du téléphone.
 
+## Caméra de combat (1.4)
+
+- Dès qu'un ennemi arrive au contact, l'image se resserre en douceur sur la mêlée (jusqu'à ×1,28) : les combattants sont plus grands et le groupe reste en entier dans l'image. En marche, retour au plan large ; pendant les bandeaux de niveau et de boss aussi.
+- Un coup lourd fait cogner la caméra (+4 %), le K.O. d'un boss davantage (+10 %).
+- Sur téléphone, la mêlée est placée au plus près du milieu de la zone libre entre le joystick et les boutons. L'image zoomée ne sort jamais du décor peint et ne coupe jamais le sol.
+- Un chiffre de dégâts à chaque coup, qui jaillit : jaune quand on frappe, rouge quand on encaisse, plus gros quand ça fait mal.
+- La simulation n'est pas touchée (règles, bot et sauvegarde identiques). Fonctions pures dans `src/render/camera.ts`, testées dans `tests/camera.test.ts`.
+
 ## Contenu
 
 - **3 héros** au style marqué : Ayo la Tornade (rapide, jambes), Bassek le Mur (lourd, super-armure, projections), Lina le Fil (bâton, grande portée).

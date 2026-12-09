@@ -2,6 +2,8 @@ import { FLOOR_TOP, VIEW_H, VIEW_W } from '../sim/constants';
 import { ECRAN } from './cadre';
 import type { Game } from '../sim/game';
 import type { Actor } from '../sim/types';
+import { COGNE, borner, planLarge, suivre, viser } from './camera';
+import type { Bande, Combattant, Visee } from './camera';
 import { drawFigure } from './figure';
 import { Fx } from './fx';
 import { Hud, hudText } from './hud';
@@ -31,6 +33,11 @@ export class Renderer {
   private lightning = 0;
   private say: { text: string; who: string; t: number } | null = null;
   lowFx = false;
+  /** Écran tactile : la mêlée est centrée entre le joystick et les boutons. */
+  tactile = false;
+  /** Caméra de combat (resserrement sur la mêlée), lissée d'une image à l'autre. */
+  vue: Visee | null = null;
+  private cogne = 0;
 
   constructor(private images: Images) {}
 
@@ -47,6 +54,8 @@ export class Renderer {
   feed(g: Game): void {
     this.fx.feed(g.events, g.camX);
     for (const e of g.events) {
+      if (e.type === 'hit' && e.heavy) this.cogne = Math.max(this.cogne, COGNE.lourd);
+      if (e.type === 'ko' && e.boss) this.cogne = Math.max(this.cogne, COGNE.boss);
       if (e.type === 'boss') this.showCard(e.name.toUpperCase(), e.title, ENCRE, 140);
       if (e.type === 'say') this.say = { text: e.text, who: e.who, t: 0 };
       if (e.type === 'stageClear') this.showCard('NIVEAU TERMINÉ', g.stage.name, ROUGE, 240);
@@ -63,6 +72,7 @@ export class Renderer {
     const look = g.stageLook;
     ctx.save();
     if (this.fx.shake > 0) ctx.translate((Math.random() - 0.5) * this.fx.shake, (Math.random() - 0.5) * this.fx.shake * 0.6);
+    this.cadrer(ctx, g);
 
     const img = this.images[key];
     if (img && img.complete && img.naturalWidth > 0) {
@@ -131,6 +141,27 @@ export class Renderer {
     ctx.translate(ECRAN.x0, 0);
     this.drawCard(ctx, g, ECRAN.w);
     ctx.restore();
+  }
+
+  /** Caméra de combat : resserre l'image sur la mêlée (le HUD, dessiné ensuite, n'est pas touché). */
+  private cadrer(ctx: CanvasRenderingContext2D, g: Game): void {
+    const b: Bande = { x0: ECRAN.x0, w: ECRAN.w, centre: this.tactile ? 0.45 : 0.5 };
+    const gens: Combattant[] = [];
+    for (const a of g.actors) {
+      if (a.state === 'dead' || a.respawn > 0) continue;
+      gens.push({ x: a.x - g.camX, y: a.y, hero: a.team === 'hero' });
+    }
+    // Pendant un bandeau (début de niveau, boss), plan large pour bien le voir.
+    const cible = this.card ? planLarge(b) : viser(gens, b);
+    const cur = this.vue ?? planLarge(b);
+    this.vue = suivre(cur, cible, b);
+    this.cogne *= 0.85;
+    if (this.cogne < 0.002) this.cogne = 0;
+    const v = borner({ ...this.vue, zoom: this.vue.zoom + this.cogne }, b);
+    if (v.zoom <= 1.0005) return;
+    ctx.translate(v.sx, v.ay);
+    ctx.scale(v.zoom, v.zoom);
+    ctx.translate(-v.fx, -v.ay);
   }
 
   private drawActor(ctx: CanvasRenderingContext2D, a: Actor, cam: number, time: number, rim: string, g: Game): void {
