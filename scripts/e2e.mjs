@@ -168,6 +168,10 @@ for (let i = 0; i < 4; i++) {
   await mob.waitForTimeout(120);
 }
 await shot(mob, '42_mobile_jeu');
+// Bitume mouillé : au niveau 1 sous la pluie, le héros se reflète sous ses pieds.
+const reflets = await mob.evaluate(() => window.__kevrage.renderer.reflets);
+if (!(reflets >= 1)) await fail(`aucun reflet de combattant dans le bitume mouillé (${reflets})`);
+console.log(`✔ bitume mouillé : ${reflets} reflet(s) de combattants sous la pluie`);
 // Plein écran : sur un téléphone 19,5:9 en paysage, le jeu prend toute la largeur (pas de bandes vides).
 const plein = await mob.evaluate(() => {
   const r = document.getElementById('jeu').getBoundingClientRect();

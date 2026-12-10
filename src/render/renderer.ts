@@ -5,6 +5,7 @@ import type { Actor } from '../sim/types';
 import { COGNE, borner, planLarge, suivre, viser } from './camera';
 import type { Bande, Combattant, Visee } from './camera';
 import { drawFigure } from './figure';
+import { ondulation, reflet, solMouille } from './reflets';
 import { Fx } from './fx';
 import { Hud, hudText } from './hud';
 import { ENCRE, PAPIER, ROUGE, ROUGE_CLAIR, TURQUOISE, bandeau } from './neon';
@@ -33,6 +34,8 @@ export class Renderer {
   private lightning = 0;
   private say: { text: string; who: string; t: number } | null = null;
   lowFx = false;
+  /** Reflets dessinés à la dernière image (pour les tests). */
+  reflets = 0;
   /** Écran tactile : la mêlée est centrée entre le joystick et les boutons. */
   tactile = false;
   /** Caméra de combat (resserrement sur la mêlée), lissée d'une image à l'autre. */
@@ -95,6 +98,16 @@ export class Renderer {
       ctx.beginPath();
       ctx.ellipse(a.x - cam, FLOOR_TOP + a.y, a.state === 'down' ? r * 1.8 : r, r * 0.3, 0, 0, Math.PI * 2);
       ctx.fill();
+    }
+
+    // Reflets des combattants dans le bitume mouillé (sous les entités, au-dessus du sol).
+    this.reflets = 0;
+    if (solMouille(key, look.pluie) && !this.lowFx) {
+      for (const a of g.actors) {
+        if (a.state === 'dead' || a.respawn > 0) continue;
+        if (a.x - cam < ECRAN.x0 - 80 || a.x - cam > ECRAN.x0 + ECRAN.w + 80) continue;
+        this.drawReflet(ctx, a, cam, time);
+      }
     }
 
     // Entités triées par profondeur.
@@ -204,6 +217,25 @@ export class Renderer {
     });
     ctx.restore();
     void g;
+  }
+
+  /** Le combattant renversé sous ses pieds, pâle et écrasé, qui ondule comme une flaque. */
+  private drawReflet(ctx: CanvasRenderingContext2D, a: Actor, cam: number, time: number): void {
+    const r = reflet(a.z);
+    if (!r) return;
+    const sx = a.x - cam;
+    const sol = FLOOR_TOP + a.y;
+    const po = poseFor(a, time);
+    const lk = lookFor(a.team, a.kind, a.pal);
+    const facing = (po.flip ? -a.facing : a.facing) as 1 | -1;
+    const k = a.scale * 1.14;
+    ctx.save();
+    ctx.translate(sx, sol + r.dy);
+    ctx.transform(1, 0, ondulation(time, a.x), 1, 0, 0);
+    ctx.scale(k, -k * r.ecrase);
+    drawFigure(ctx, po.pose, lk, { facing, flash: false, rim: '#000000', weapon: a.weapon, alpha: r.alpha, aura: null, time, swing: false });
+    ctx.restore();
+    this.reflets++;
   }
 
   private drawSay(ctx: CanvasRenderingContext2D): void {
