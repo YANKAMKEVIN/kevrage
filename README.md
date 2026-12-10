@@ -47,6 +47,14 @@ Astuces : double appui vers l'avant pour courir ; marcher contre un ennemi le sa
 - Un chiffre de dégâts à chaque coup, qui jaillit : jaune quand on frappe, rouge quand on encaisse, plus gros quand ça fait mal.
 - La simulation n'est pas touchée (règles, bot et sauvegarde identiques). Fonctions pures dans `src/render/camera.ts`, testées dans `tests/camera.test.ts`.
 
+## Bitume mouillé (1.5)
+
+![Avant / après](docs/captures/reflets-avant-apres.webp)
+
+- Sous la pluie (marché, docks, chantier, cœur de la Marée), au club et dans le métro, chaque combattant se reflète dans les flaques : renversé, écrasé, pâle, et qui ondule doucement.
+- En saut, le reflet s'éloigne et pâlit, puis disparaît au-dessus de 150 px.
+- Désactivé avec « Effets réduits ». Fonctions pures dans `src/render/reflets.ts`, testées dans `tests/reflets.test.ts`.
+
 ## Contenu
 
 - **3 héros** au style marqué : Ayo la Tornade (rapide, jambes), Bassek le Mur (lourd, super-armure, projections), Lina le Fil (bâton, grande portée).
